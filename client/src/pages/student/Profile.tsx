@@ -37,10 +37,12 @@ import {
     getUserProfileImage,
     setUserProfileImage,
     getToken,
+    logoutUser,
     type AuthUser,
 } from "../../services/authService";
 import Navbar from "../../components/common/Navbar";
 import Footer from "../../components/common/Footer";
+import LogoutConfirmModal from "../../components/common/LogoutConfirmModal";
 
 type Student = {
     id?: string;
@@ -187,6 +189,9 @@ export default function Profile() {
     // Delete account confirmation
     const [showDeleteConfirmation, setShowDeleteConfirmation] =
         useState(false);
+
+    // Logout confirmation overlay
+    const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
     // Save notification preferences
     useEffect(() => {
@@ -397,15 +402,12 @@ export default function Profile() {
 
     // Logout
     const handleLogout = () => {
-        const confirmed = window.confirm(
-            "Are you sure you want to log out?"
-        );
+        setShowLogoutConfirm(true);
+    };
 
-        if (!confirmed) return;
-
-        sessionStorage.removeItem("token");
-        sessionStorage.removeItem("user");
-
+    const confirmLogout = () => {
+        setShowLogoutConfirm(false);
+        logoutUser();
         navigate("/login", { replace: true });
     };
 
@@ -1033,6 +1035,12 @@ export default function Profile() {
                     </div>
                 </div>
             )}
+            {/* Logout confirmation overlay */}
+            <LogoutConfirmModal
+                isOpen={showLogoutConfirm}
+                onClose={() => setShowLogoutConfirm(false)}
+                onConfirm={confirmLogout}
+            />
             <Footer />
         </div>
     );

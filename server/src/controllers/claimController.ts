@@ -18,7 +18,7 @@ interface AuthRequest extends Request {
 }
 
 const getUserId = (req: AuthRequest): string => {
-    return req.user?.userId || req.user?.id || req.user?._id || "672f00000000000000000001";
+    return req.user?.userId || req.user?.id || req.user?._id || "";
 };
 
 const isAdmin = (req: AuthRequest): boolean => {
@@ -29,14 +29,21 @@ const sendNotification = async (
     userId: string,
     title: string,
     message: string,
-    relatedId: string
+    relatedId: string,
+    type:
+        | "CLAIM_SUBMITTED"
+        | "CLAIM_APPROVED"
+        | "CLAIM_REJECTED"
+        | "VERIFICATION_REQUESTED"
+        | "VERIFICATION_RESPONSE_SUBMITTED"
+        | "ITEM_RETURNED" = "CLAIM_SUBMITTED"
 ) => {
     try {
         await Notification.create({
             recipient: userId,
             title,
             message,
-            type: "CLAIM_SUBMITTED",
+            type,
             relatedEntityType: "Claim",
             relatedEntityId: relatedId,
             isRead: false,
@@ -359,7 +366,8 @@ export const replyToClaim = async (
                     admin._id.toString(),
                     "Claim Verification Response",
                     "A claimant has submitted additional verification information.",
-                    claim._id.toString()
+                    claim._id.toString(),
+                    "VERIFICATION_RESPONSE_SUBMITTED"
                 )
             )
         );
@@ -462,7 +470,8 @@ export const requestClaimVerification = async (
             claim.claimedBy.toString(),
             "Additional Verification Required",
             message.trim(),
-            claim._id.toString()
+            claim._id.toString(),
+            "VERIFICATION_REQUESTED"
         );
 
         return res.status(200).json({
@@ -547,14 +556,16 @@ export const approveClaim = async (
             claim.claimedBy.toString(),
             "Claim Approved",
             `Your claim for "${foundItem.name}" has been approved. Please follow the handover instructions from the university.`,
-            claim._id.toString()
+            claim._id.toString(),
+            "CLAIM_APPROVED"
         );
 
         await sendNotification(
             foundItem.reportedBy.toString(),
             "Claim Approved",
             `A claim for your found item "${foundItem.name}" has been approved. Please coordinate with the university for the handover.`,
-            claim._id.toString()
+            claim._id.toString(),
+            "CLAIM_APPROVED"
         );
 
         return res.status(200).json({
@@ -621,7 +632,8 @@ export const rejectClaim = async (
             claim.claimedBy.toString(),
             "Claim Request Rejected",
             `Your claim was rejected. Reason: ${reason.trim()}`,
-            claim._id.toString()
+            claim._id.toString(),
+            "CLAIM_REJECTED"
         );
 
         return res.status(200).json({
@@ -698,14 +710,16 @@ export const completeClaim = async (
             claim.claimedBy.toString(),
             "Item Handover Completed",
             `The item "${foundItem.name}" has been handed over to you successfully.`,
-            claim._id.toString()
+            claim._id.toString(),
+            "ITEM_RETURNED"
         );
 
         await sendNotification(
             foundItem.reportedBy.toString(),
             "Item Returned",
             `The found item "${foundItem.name}" has been successfully returned to its owner.`,
-            claim._id.toString()
+            claim._id.toString(),
+            "ITEM_RETURNED"
         );
 
         return res.status(200).json({

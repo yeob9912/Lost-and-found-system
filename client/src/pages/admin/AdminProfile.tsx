@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import AdminLayout from "../../components/admin/AdminLayout";
+import LogoutConfirmModal from "../../components/common/LogoutConfirmModal";
 import {
     fetchAdminProfile,
     updateAdminProfile,
@@ -76,6 +77,7 @@ export default function AdminProfile() {
     const [showNew, setShowNew] = useState(false);
     const [showConfirm, setShowConfirm] = useState(false);
     const [passwordLoading, setPasswordLoading] = useState(false);
+    const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
     const showMsg = (type: "success" | "error", message: string) => {
         setFeedback({ type, message });
@@ -252,10 +254,13 @@ export default function AdminProfile() {
     };
 
     const handleLogout = () => {
-        if (window.confirm("Are you sure you want to sign out of the FindBack Admin Command Center?")) {
-            logoutUser();
-            navigate("/login");
-        }
+        setShowLogoutConfirm(true);
+    };
+
+    const confirmLogout = () => {
+        setShowLogoutConfirm(false);
+        logoutUser();
+        navigate("/login");
     };
 
     const initials = (profile.fullName || "Admin")
@@ -817,6 +822,13 @@ export default function AdminProfile() {
                     </div>
                 )}
             </div>
+            <LogoutConfirmModal
+                isOpen={showLogoutConfirm}
+                onClose={() => setShowLogoutConfirm(false)}
+                onConfirm={confirmLogout}
+                title="Sign out of Admin Center?"
+                description="You are about to end your FindBack administrator session. You can sign back in anytime."
+            />
         </AdminLayout>
     );
 }

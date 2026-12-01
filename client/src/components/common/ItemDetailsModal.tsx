@@ -1,5 +1,5 @@
-import { useEffect } from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
     X,
     Tag,
@@ -13,8 +13,9 @@ import {
     Handshake,
     Info,
 } from "lucide-react";
-import { getCurrentUser } from "../../services/authService";
+import { getCurrentUser, getToken } from "../../services/authService";
 import { formatDisplayDate } from "./ItemDetails";
+import AuthRequiredModal from "./AuthRequiredModal";
 
 export interface ModalItem {
     id?: string | number;
@@ -37,13 +38,13 @@ interface ItemDetailsModalProps {
 
 export default function ItemDetailsModal({ item, onClose }: ItemDetailsModalProps) {
     const navigate = useNavigate();
-    const location = useLocation();
+    const [showAuthModal, setShowAuthModal] = useState(false);
 
     useEffect(() => {
         if (!item) return;
 
         const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === "Escape") {
+            if (e.key === "Escape" && !showAuthModal) {
                 onClose();
             }
         };
@@ -56,7 +57,7 @@ export default function ItemDetailsModal({ item, onClose }: ItemDetailsModalProp
             document.body.style.overflow = previousOverflow;
             window.removeEventListener("keydown", handleKeyDown);
         };
-    }, [item, onClose]);
+    }, [item, onClose, showAuthModal]);
 
     if (!item) return null;
 
@@ -79,14 +80,16 @@ export default function ItemDetailsModal({ item, onClose }: ItemDetailsModalProp
 
     const handleAction = () => {
         const user = getCurrentUser();
+        const token = getToken();
         const mode = normalizedStatus.toLowerCase() === "lost" ? "match" : "claim";
-        onClose();
 
-        if (!user) {
-            navigate("/login", { state: { returnTo: location.pathname } });
-        } else {
-            navigate("/claim", { state: { item, mode } });
+        if (!user || !token) {
+            setShowAuthModal(true);
+            return;
         }
+
+        onClose();
+        navigate("/claim", { state: { item, mode } });
     };
 
     const infoFields = [
@@ -309,6 +312,12 @@ export default function ItemDetailsModal({ item, onClose }: ItemDetailsModalProp
                     )}
                 </div>
             </div>
+
+            <AuthRequiredModal
+                isOpen={showAuthModal}
+                onClose={() => setShowAuthModal(false)}
+                actionLabel={isFound ? "claim this item" : "report a found match"}
+            />
         </div>
     );
 }

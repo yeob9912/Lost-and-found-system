@@ -60,8 +60,11 @@ export const rejectLostItem = (id: string, reason: string) =>
         method: "PATCH",
         body: JSON.stringify({ reason }),
     });
-export const confirmLostReturn = (id: string) =>
-    apiFetch(`/lost-items/admin/${id}/confirm-return`, { method: "PATCH" });
+export const confirmLostReturn = (id: string, payload?: { returnedTo?: string; returnNotes?: string }) =>
+    apiFetch(`/lost-items/admin/${id}/confirm-return`, {
+        method: "PATCH",
+        body: JSON.stringify(payload || {}),
+    });
 
 // ─── Found Items ──────────────────────────────────────────────────────────────
 export const fetchAdminFoundItems = (params?: Record<string, string>) => {
@@ -75,8 +78,11 @@ export const rejectFoundItem = (id: string, reason: string) =>
         method: "PATCH",
         body: JSON.stringify({ reason }),
     });
-export const confirmFoundReturn = (id: string) =>
-    apiFetch(`/found-items/admin/${id}/confirm-return`, { method: "PATCH" });
+export const confirmFoundReturn = (id: string, payload?: { returnedTo?: string; returnNotes?: string }) =>
+    apiFetch(`/found-items/admin/${id}/confirm-return`, {
+        method: "PATCH",
+        body: JSON.stringify(payload || {}),
+    });
 
 // ─── Claims ───────────────────────────────────────────────────────────────────
 export const fetchAdminClaims = (params?: Record<string, string>) => {

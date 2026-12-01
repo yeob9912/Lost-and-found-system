@@ -1,8 +1,9 @@
 const API_URL = "http://localhost:5000/api";
 const BASE_URL = `${API_URL}/lost-items`;
 
-// Lost item status
-export type LostItemStatus = "lost" | "found" | "claimed";
+// Lost item status & approval status
+export type LostItemStatus = "lost" | "match_found" | "returned";
+export type LostApprovalStatus = "pending" | "approved" | "rejected";
 
 // Lost item interface
 export interface LostItem {
@@ -14,15 +15,20 @@ export interface LostItem {
     location: string;
     date: string;
     description: string;
+    distinguishingFeatures?: string;
+    contactPhone?: string;
     image: string;
     imagePublicId: string;
     status: LostItemStatus;
+    approvalStatus?: LostApprovalStatus;
+    rejectionReason?: string;
     reportedBy:
         | string
         | {
             _id: string;
             fullName?: string;
             email?: string;
+            studentId?: string;
         };
     createdAt: string;
     updatedAt: string;
@@ -37,6 +43,8 @@ export interface CreateLostItemData {
     location: string;
     date: string;
     description: string;
+    distinguishingFeatures?: string;
+    contactPhone?: string;
     image?: File | Blob | string;
 }
 

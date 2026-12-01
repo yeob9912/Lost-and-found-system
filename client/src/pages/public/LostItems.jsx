@@ -2,6 +2,8 @@ import Navbar from '../../components/common/Navbar';
 import Footer from '../../components/common/Footer';
 import { formatDisplayDate } from '../../components/common/ItemDetails';
 import ItemDetailsModal from '../../components/common/ItemDetailsModal';
+import AuthRequiredModal from '../../components/common/AuthRequiredModal';
+import { getCurrentUser, getToken, verifySession } from '../../services/authService';
 
 import React, { useMemo, useState, useEffect } from "react";
 import LostItemForm from '../../components/lost-items/LostItemForm';
@@ -129,12 +131,17 @@ const categories = [
     "Bags",
     "Accessories",
     "Educational Materials",
+    "Documents / ID",
+    "Clothing",
+    "Keys",
     "Other",
 ];
 
 const LostItems = () => {
-    const [items, setItems] = useState(lostItems);
+    const [items, setItems] = useState([]);
+    const [loading, setLoading] = useState(true);
     const [showReportModal, setShowReportModal] = useState(false);
+    const [showAuthModal, setShowAuthModal] = useState(false);
     const [successBanner, setSuccessBanner] = useState("");
     const [searchTerm, setSearchTerm] = useState("");
     const [selectedCategory, setSelectedCategory] =
@@ -142,37 +149,44 @@ const LostItems = () => {
     const [selectedItem, setSelectedItem] = useState(null);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
-    // Fetch live lost items from backend API
+    // Fetch live approved lost items from backend API
     useEffect(() => {
         let isMounted = true;
         const fetchItems = async () => {
+            setLoading(true);
             try {
-                const res = await fetch("http://localhost:5000/api/lost-items");
+                const res = await fetch("http://localhost:5000/api/lost-items?limit=50");
                 if (res.ok) {
                     const data = await res.json();
                     const apiItems = Array.isArray(data.data) ? data.data : (Array.isArray(data) ? data : []);
-                    if (isMounted && apiItems.length > 0) {
+                    if (isMounted) {
                         const normalized = apiItems.map((it) => ({
                             id: it._id || it.id,
+                            _id: it._id,
                             name: it.name,
-                            category: it.category,
+                            category: it.category || "Other",
                             brand: it.brand || 'Unknown',
                             color: it.color || 'Unknown',
                             location: it.location,
                             date: it.date ? String(it.date).split('T')[0] : new Date().toISOString().split('T')[0],
                             description: it.description,
                             image: it.image || 'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=900',
-                            status: it.status || 'Lost',
+                            status: it.status === 'match_found' ? 'Match Found' : it.status === 'returned' ? 'Returned' : 'Lost',
                         }));
-                        setItems((prev) => {
-                            const apiIds = new Set(normalized.map((x) => String(x.id)));
-                            const remaining = prev.filter((p) => !apiIds.has(String(p.id)));
-                            return [...normalized, ...remaining];
-                        });
+                        setItems(normalized);
                     }
+                } else if (isMounted) {
+                    setItems(lostItems);
                 }
             } catch {
-                // Keep sample items if server is offline
+                // Keep sample items only if backend is offline
+                if (isMounted) {
+                    setItems(lostItems);
+                }
+            } finally {
+                if (isMounted) {
+                    setLoading(false);
+                }
             }
         };
         fetchItems();
@@ -199,11 +213,26 @@ const LostItems = () => {
 
             const matchesCategory =
                 selectedCategory === "All Categories" ||
-                item.category === selectedCategory;
+                (item.category || "").toLowerCase() === selectedCategory.toLowerCase();
 
             return matchesSearch && matchesCategory;
         });
     }, [items, searchTerm, selectedCategory]);
+
+    const handleOpenReportModal = async () => {
+        const user = getCurrentUser();
+        const token = getToken();
+        if (!user || !token) {
+            setShowAuthModal(true);
+            return;
+        }
+        const liveUser = await verifySession();
+        if (!liveUser) {
+            setShowAuthModal(true);
+            return;
+        }
+        setShowReportModal(true);
+    };
 
     const clearFilters = () => {
         setSearchTerm("");
@@ -265,7 +294,7 @@ const LostItems = () => {
 
                             <button
                                 type="button"
-                                onClick={() => setShowReportModal(true)}
+                                onClick={handleOpenReportModal}
                                 className="flex items-center gap-2 rounded-xl border border-red-300/50 bg-red-600 px-4.5 py-2 sm:px-5 sm:py-2.5 text-xs sm:text-sm font-bold text-white transition hover:bg-red-700 shadow-sm"
                             >
                                 <PlusCircle size={16} />
@@ -378,7 +407,13 @@ const LostItems = () => {
 
                 {/* ================= LOST ITEM CARDS ================= */}
 
-                {filteredItems.length > 0 ? (
+                {loading ? (
+                    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                        {[1, 2, 3].map((n) => (
+                            <div key={n} className="glass-card h-96 animate-pulse rounded-2xl border border-gray-200/70 dark:border-[#2A2D35]" />
+                        ))}
+                    </div>
+                ) : filteredItems.length > 0 ? (
 
                     <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
 
@@ -534,7 +569,7 @@ const LostItems = () => {
 
                         <button
                             type="button"
-                            onClick={() => setShowReportModal(true)}
+                            onClick={handleOpenReportModal}
                             className="flex shrink-0 items-center gap-2 rounded-xl bg-white px-6 py-3.5 font-bold text-emerald-800 shadow-sm transition hover:bg-emerald-50"
                         >
                             Report a Lost Item
@@ -553,9 +588,8 @@ const LostItems = () => {
                             isModal
                             onCancel={() => setShowReportModal(false)}
                             onSuccess={(newItem) => {
-                                setItems((prev) => [newItem, ...prev]);
                                 setShowReportModal(false);
-                                setSuccessBanner(`Your lost item "${newItem.name}" has been successfully reported!`);
+                                setSuccessBanner(`Your lost item "${newItem.name}" has been submitted and is awaiting admin approval.`);
                                 setTimeout(() => setSuccessBanner(""), 6000);
                             }}
                         />
@@ -575,6 +609,13 @@ const LostItems = () => {
             <ItemDetailsModal
                 item={selectedItem}
                 onClose={() => setSelectedItem(null)}
+            />
+
+            {/* ================= LOGIN / SIGNUP CONFIRMATION ================= */}
+            <AuthRequiredModal
+                isOpen={showAuthModal}
+                onClose={() => setShowAuthModal(false)}
+                actionLabel="report a lost item"
             />
 
             {/* ================= FOOTER ================= */}

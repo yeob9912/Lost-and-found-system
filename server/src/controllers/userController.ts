@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import jwt from "jsonwebtoken";
 import User from "../models/User";
+import Notification from "../models/Notification";
 
 const studentIdRegex = /^UGR\/[0-9]{5}\/[0-9]{2}$/;
 
@@ -99,6 +100,26 @@ export const register = async (req: Request, res: Response) => {
             password,
             role: "student",
         });
+
+        // Notify admins about new registration (non-blocking)
+        try {
+            const admins = await User.find({ role: "admin" }).select("_id");
+            await Promise.all(
+                admins.map((admin) =>
+                    Notification.create({
+                        recipient: admin._id,
+                        title: "New Student Registered",
+                        message: `${user.fullName} (${user.studentId}) joined FindBack.`,
+                        type: "USER_REGISTERED",
+                        relatedEntityType: "User",
+                        relatedEntityId: user._id,
+                        isRead: false,
+                    })
+                )
+            );
+        } catch (notifErr) {
+            console.error("Registration notification error:", notifErr);
+        }
 
         const token = generateToken(user._id.toString(), user.role);
 

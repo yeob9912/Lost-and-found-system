@@ -10,8 +10,11 @@ export interface IFoundItem extends Document {
     brand?: string;
     color?: string;
     foundLocation: string;
+    storageLocation?: string;
     foundDate: Date;
     description: string;
+    privateDetails?: string;
+    finderContact?: string;
     image: string;
     imagePublicId: string;
 
@@ -58,6 +61,10 @@ const foundItemSchema = new Schema<IFoundItem>(
             required: true,
             trim: true,
         },
+        storageLocation: {
+            type: String,
+            trim: true,
+        },
         foundDate: {
             type: Date,
             required: true,
@@ -65,6 +72,14 @@ const foundItemSchema = new Schema<IFoundItem>(
         description: {
             type: String,
             required: true,
+            trim: true,
+        },
+        privateDetails: {
+            type: String,
+            trim: true,
+        },
+        finderContact: {
+            type: String,
             trim: true,
         },
         image: {

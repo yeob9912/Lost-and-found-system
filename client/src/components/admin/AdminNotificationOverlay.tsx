@@ -26,7 +26,7 @@ export interface NotificationItem {
     title: string;
     message: string;
     type?: string;
-    read: boolean;
+    isRead: boolean;
     createdAt: string;
     relatedId?: string;
     link?: string;
@@ -52,9 +52,12 @@ export default function AdminNotificationOverlay({
         setLoading(true);
         try {
             const data = await fetchNotifications();
-            const list: NotificationItem[] = data.notifications || data.data || [];
+            const list: NotificationItem[] = (data.notifications || data.data || []).map((n: any) => ({
+                ...n,
+                isRead: Boolean(n.isRead ?? n.read ?? false),
+            }));
             setNotifications(list);
-            const unread = list.filter((n) => !n.read).length;
+            const unread = list.filter((n) => !n.isRead).length;
             onUnreadCountChange?.(unread);
         } catch {
             // silent fail or fallback
@@ -83,8 +86,8 @@ export default function AdminNotificationOverlay({
         try {
             await markNotificationRead(id);
             setNotifications((old) => {
-                const updated = old.map((n) => (n._id === id ? { ...n, read: true } : n));
-                onUnreadCountChange?.(updated.filter((n) => !n.read).length);
+                const updated = old.map((n) => (n._id === id ? { ...n, isRead: true } : n));
+                onUnreadCountChange?.(updated.filter((n) => !n.isRead).length);
                 return updated;
             });
         } catch {
@@ -95,7 +98,7 @@ export default function AdminNotificationOverlay({
     const handleMarkAllRead = async () => {
         try {
             await markAllNotificationsRead();
-            setNotifications((old) => old.map((n) => ({ ...n, read: true })));
+            setNotifications((old) => old.map((n) => ({ ...n, isRead: true })));
             onUnreadCountChange?.(0);
         } catch {
             /* ignore */
@@ -108,7 +111,7 @@ export default function AdminNotificationOverlay({
             await deleteNotification(id);
             setNotifications((old) => {
                 const updated = old.filter((n) => n._id !== id);
-                onUnreadCountChange?.(updated.filter((n) => !n.read).length);
+                onUnreadCountChange?.(updated.filter((n) => !n.isRead).length);
                 return updated;
             });
         } catch {
@@ -117,7 +120,6 @@ export default function AdminNotificationOverlay({
     };
 
     const handleClearAll = async () => {
-        if (!confirm("Are you sure you want to clear all notifications?")) return;
         try {
             await deleteAllNotifications();
             setNotifications([]);
@@ -128,12 +130,12 @@ export default function AdminNotificationOverlay({
     };
 
     const handleNotificationClick = async (notif: NotificationItem) => {
-        if (!notif.read) {
+        if (!notif.isRead) {
             try {
                 await markNotificationRead(notif._id);
                 setNotifications((old) => {
-                    const updated = old.map((n) => (n._id === notif._id ? { ...n, read: true } : n));
-                    onUnreadCountChange?.(updated.filter((n) => !n.read).length);
+                    const updated = old.map((n) => (n._id === notif._id ? { ...n, isRead: true } : n));
+                    onUnreadCountChange?.(updated.filter((n) => !n.isRead).length);
                     return updated;
                 });
             } catch {
@@ -160,8 +162,8 @@ export default function AdminNotificationOverlay({
         }
     };
 
-    const unreadCount = notifications.filter((n) => !n.read).length;
-    const filtered = notifications.filter((n) => (filter === "Unread" ? !n.read : true));
+    const unreadCount = notifications.filter((n) => !n.isRead).length;
+    const filtered = notifications.filter((n) => (filter === "Unread" ? !n.isRead : true));
 
     const getIcon = (type?: string) => {
         const t = (type || "").toLowerCase();
@@ -294,7 +296,7 @@ export default function AdminNotificationOverlay({
                                 key={item._id}
                                 onClick={() => handleNotificationClick(item)}
                                 className={`group relative flex cursor-pointer items-start gap-3.5 p-4 transition-colors hover:bg-slate-50 dark:hover:bg-[#2A2D35]/40 ${
-                                    !item.read ? "bg-emerald-50/40 dark:bg-emerald-950/20" : ""
+                                    !item.isRead ? "bg-emerald-50/40 dark:bg-emerald-950/20" : ""
                                 }`}
                             >
                                 <div
@@ -310,7 +312,7 @@ export default function AdminNotificationOverlay({
                                         <p className="text-xs font-bold text-[#111827] dark:text-[#F3F4F6] leading-tight">
                                             {item.title}
                                         </p>
-                                        {!item.read && (
+                                        {!item.isRead && (
                                             <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0" />
                                         )}
                                     </div>
@@ -329,7 +331,7 @@ export default function AdminNotificationOverlay({
 
                                 {/* Row Action Buttons */}
                                 <div className="flex items-center gap-1 shrink-0 self-center">
-                                    {!item.read && (
+                                    {!item.isRead && (
                                         <button
                                             onClick={(e) => handleMarkAsRead(e, item._id)}
                                             title="Mark as read"

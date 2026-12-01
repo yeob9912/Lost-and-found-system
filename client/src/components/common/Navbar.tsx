@@ -21,7 +21,9 @@ import {
 import { getCurrentUser, logoutUser, getUserProfileImage, verifySession, getToken, type AuthUser } from '../../services/authService';
 import { useTheme } from '../../context/ThemeContext';
 import NotificationDropdown from './NotificationDropdown';
+import LogoutConfirmModal from './LogoutConfirmModal';
 import {
+  fetchMyNotifications,
   getUnreadNotificationsCount,
   getNotifications,
   markAllNotificationsAsRead,
@@ -37,6 +39,7 @@ export default function Navbar() {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [notifDropdownOpen, setNotifDropdownOpen] = useState(false);
   const [mobileNotifOpen, setMobileNotifOpen] = useState(false);
+  const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const [user, setUser] = useState<AuthUser | null>(() => getCurrentUser());
   const [profileImage, setProfileImage] = useState<string | null>(() => getUserProfileImage(getCurrentUser()));
   const [unreadCount, setUnreadCount] = useState(() => getCurrentUser() ? getUnreadNotificationsCount() : 0);
@@ -58,9 +61,12 @@ export default function Navbar() {
     setNotifDropdownOpen(false);
     setMobileMenuOpen(false);
     setMobileNotifOpen(false);
-    if (currentUser) {
-      setUnreadCount(getUnreadNotificationsCount());
-      setNotifications(getNotifications());
+    if (currentUser && getToken()) {
+      fetchMyNotifications('student').then((list) => {
+        if (!active) return;
+        setNotifications(list);
+        setUnreadCount(list.filter((n) => !n.isRead).length);
+      });
     } else {
       setUnreadCount(0);
       setNotifications([]);
@@ -135,39 +141,44 @@ export default function Navbar() {
   }, []);
 
   const handleLogout = () => {
-    logoutUser();
-    setUser(null);
     setDropdownOpen(false);
     setNotifDropdownOpen(false);
     setMobileMenuOpen(false);
     setMobileNotifOpen(false);
+    setShowLogoutConfirm(true);
+  };
+
+  const confirmLogout = () => {
+    setShowLogoutConfirm(false);
+    logoutUser();
+    setUser(null);
     navigate('/login');
   };
 
-  const handleMarkAsRead = (e: React.MouseEvent, id: number) => {
+  const handleMarkAsRead = async (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
-    const updated = markNotificationAsRead(id);
+    const updated = await markNotificationAsRead(id);
     setNotifications(updated);
     setUnreadCount(updated.filter((n) => !n.isRead).length);
   };
 
-  const handleMarkAllAsRead = (e: React.MouseEvent) => {
+  const handleMarkAllAsRead = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    const updated = markAllNotificationsAsRead();
+    const updated = await markAllNotificationsAsRead();
     setNotifications(updated);
     setUnreadCount(0);
   };
 
-  const handleDeleteNotif = (e: React.MouseEvent, id: number) => {
+  const handleDeleteNotif = async (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
-    const updated = deleteNotification(id);
+    const updated = await deleteNotification(id);
     setNotifications(updated);
     setUnreadCount(updated.filter((n) => !n.isRead).length);
   };
 
-  const handleClearAll = (e: React.MouseEvent) => {
+  const handleClearAll = async (e: React.MouseEvent) => {
     e.stopPropagation();
-    const updated = clearAllNotifications();
+    const updated = await clearAllNotifications();
     setNotifications(updated);
     setUnreadCount(0);
   };
@@ -336,7 +347,7 @@ export default function Navbar() {
                           type="button"
                           onClick={() => {
                             setDropdownOpen(false);
-                            setNotifDropdownOpen(true);
+                            window.dispatchEvent(new Event('open_notifications_dropdown'));
                           }}
                           className="flex w-full items-center justify-between rounded-xl px-3.5 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-emerald-50 dark:hover:bg-[#2A2D35] hover:text-emerald-900 dark:hover:text-emerald-400 transition-colors"
                         >
@@ -517,6 +528,11 @@ export default function Navbar() {
     </header>
       {/* Spacer to preserve document layout under fixed navbar */}
       <div className="h-20" aria-hidden="true" />
+      <LogoutConfirmModal
+        isOpen={showLogoutConfirm}
+        onClose={() => setShowLogoutConfirm(false)}
+        onConfirm={confirmLogout}
+      />
     </>
   );
 }

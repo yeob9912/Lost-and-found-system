@@ -1,7 +1,9 @@
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Navbar from "../../components/common/Navbar";
 import Footer from "../../components/common/Footer";
+import { getMyLostItems } from "../../services/lostItemService";
+import { getMyFoundItems } from "../../services/foundItemService";
 import {
     Search,
     Filter,
@@ -22,7 +24,7 @@ type ReportType = "Lost" | "Found";
 type ReportStatus = "Pending" | "Approved" | "Resolved" | "Rejected";
 
 interface Report {
-    id: number;
+    id: string;
     itemName: string;
     type: ReportType;
     category: string;
@@ -31,62 +33,26 @@ interface Report {
     location: string;
     submittedDate: string;
     status: ReportStatus;
+    rejectionReason?: string;
 }
 
-const sampleReports: Report[] = [
-    {
-        id: 1,
-        itemName: "HP Laptop",
-        type: "Lost",
-        category: "Electronics",
-        description:
-            "I lost my HP laptop with a silver body and black keyboard around the university library.",
-        image:
-            "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=600",
-        location: "ASTU Library",
-        submittedDate: "October 28, 2026",
-        status: "Pending",
-    },
-    {
-        id: 2,
-        itemName: "Student ID Card",
-        type: "Found",
-        category: "Personal Documents",
-        description:
-            "I found an ASTU student ID card near the main cafeteria.",
-        image:
-            "https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=600",
-        location: "Main Cafeteria",
-        submittedDate: "October 24, 2026",
-        status: "Approved",
-    },
-    {
-        id: 3,
-        itemName: "Black Backpack",
-        type: "Lost",
-        category: "Bags",
-        description:
-            "I lost my black backpack containing some notebooks and personal belongings.",
-        image:
-            "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=600",
-        location: "Computer Science Building",
-        submittedDate: "October 20, 2026",
-        status: "Resolved",
-    },
-    {
-        id: 4,
-        itemName: "Wireless Headphones",
-        type: "Found",
-        category: "Electronics",
-        description:
-            "I found wireless headphones inside one of the university classrooms.",
-        image:
-            "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?w=600",
-        location: "Classroom Building",
-        submittedDate: "October 15, 2026",
-        status: "Rejected",
-    },
-];
+const mapBackendStatus = (approvalStatus?: string, itemStatus?: string): ReportStatus => {
+    if (itemStatus === "returned") return "Resolved";
+    if (approvalStatus === "approved") return "Approved";
+    if (approvalStatus === "rejected") return "Rejected";
+    return "Pending";
+};
+
+const formatReportDate = (dateValue?: string): string => {
+    if (!dateValue) return "—";
+    const parsed = new Date(dateValue);
+    if (Number.isNaN(parsed.getTime())) return String(dateValue);
+    return parsed.toLocaleDateString("en-US", {
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+    });
+};
 
 const statusStyles: Record<ReportStatus, string> = {
     Pending: "bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-400 ring-amber-200 dark:ring-amber-800",
@@ -125,11 +91,69 @@ const TypeBadge = ({ type }: { type: ReportType }) => (
 );
 
 const MyReports = () => {
-    const [reports] = useState<Report[]>(sampleReports);
+    const [reports, setReports] = useState<Report[]>([]);
+    const [loading, setLoading] = useState(true);
+    const [errorMessage, setErrorMessage] = useState("");
     const [activeFilter, setActiveFilter] = useState("All");
     const [activeType, setActiveType] = useState("All");
     const [searchTerm, setSearchTerm] = useState("");
     const [selectedReport, setSelectedReport] = useState<Report | null>(null);
+
+    useEffect(() => {
+        let active = true;
+        const loadReports = async () => {
+            setLoading(true);
+            setErrorMessage("");
+            try {
+                const [lostItems, foundItems] = await Promise.all([
+                    getMyLostItems().catch(() => []),
+                    getMyFoundItems().catch(() => []),
+                ]);
+
+                if (!active) return;
+
+                const mappedLost: Report[] = (lostItems || []).map((item) => ({
+                    id: item._id,
+                    itemName: item.name,
+                    type: "Lost",
+                    category: item.category || "Other",
+                    description: item.description,
+                    image: item.image || "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=600",
+                    location: item.location,
+                    submittedDate: formatReportDate(item.createdAt || item.date),
+                    status: mapBackendStatus(item.approvalStatus, item.status),
+                    rejectionReason: item.rejectionReason,
+                }));
+
+                const mappedFound: Report[] = (foundItems || []).map((item) => ({
+                    id: item._id,
+                    itemName: item.name,
+                    type: "Found",
+                    category: item.category || "Other",
+                    description: item.description,
+                    image: item.image || "https://images.unsplash.com/photo-1546435770-a3e426bf472b?w=600",
+                    location: item.foundLocation,
+                    submittedDate: formatReportDate(item.createdAt || item.foundDate),
+                    status: mapBackendStatus(item.approvalStatus, item.status),
+                    rejectionReason: item.rejectionReason,
+                }));
+
+                const combined = [...mappedLost, ...mappedFound];
+                setReports(combined);
+            } catch (err) {
+                if (active) {
+                    setErrorMessage(err instanceof Error ? err.message : "Failed to load your reports.");
+                }
+            } finally {
+                if (active) setLoading(false);
+            }
+        };
+
+        loadReports();
+        return () => {
+            active = false;
+        };
+    }, []);
 
     const statistics = [
         {
@@ -340,7 +364,17 @@ const MyReports = () => {
                     {/* Report Cards */}
                     <div className="space-y-3 p-4 sm:p-5">
 
-                        {filteredReports.length > 0 ? (
+                        {errorMessage ? (
+                            <div className="rounded-xl border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/30 p-6 text-center text-sm text-red-700 dark:text-red-300">
+                                {errorMessage}
+                            </div>
+                        ) : loading ? (
+                            <div className="space-y-3">
+                                {[1, 2].map((n) => (
+                                    <div key={n} className="h-28 animate-pulse rounded-xl bg-[#F4F6F0] dark:bg-[#1E2028]" />
+                                ))}
+                            </div>
+                        ) : filteredReports.length > 0 ? (
                             filteredReports.map((report, index) => (
                                 <div
                                     key={report.id}
@@ -533,8 +567,14 @@ const MyReports = () => {
                                         {selectedReport.status === "Resolved" &&
                                             "This report has been marked as resolved."}
 
-                                        {selectedReport.status === "Rejected" &&
-                                            "Your report was not approved. Contact the administration if you need further clarification."}
+                                        {selectedReport.status === "Rejected" && (
+                                            <>
+                                                {"Your report was not approved."}
+                                                {selectedReport.rejectionReason
+                                                    ? ` Reason: ${selectedReport.rejectionReason}`
+                                                    : " Contact the administration if you need further clarification."}
+                                            </>
+                                        )}
                                     </p>
                                 </div>
                             </div>

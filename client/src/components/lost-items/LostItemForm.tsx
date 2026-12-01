@@ -23,6 +23,8 @@ import {
   Check,
 } from 'lucide-react';
 import { getCurrentUser, getToken } from '../../services/authService';
+import { createLostItem } from '../../services/lostItemService';
+import AuthRequiredModal from '../common/AuthRequiredModal';
 
 const CATEGORIES = [
   'Electronics',
@@ -82,6 +84,7 @@ export default function LostItemForm({ onSuccess, onCancel, isModal = false }: L
   const [errorMessage, setErrorMessage] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [createdItem, setCreatedItem] = useState<any>(null);
+  const [showAuthModal, setShowAuthModal] = useState(false);
 
   const handleInputChange = (
     e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
@@ -154,6 +157,12 @@ export default function LostItemForm({ onSuccess, onCancel, isModal = false }: L
       return;
     }
 
+    if (!token || !currentUser) {
+      setShowAuthModal(true);
+      setErrorMessage('Please log in or sign up with your ASTU student account before submitting a lost item report.');
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -162,63 +171,35 @@ export default function LostItemForm({ onSuccess, onCancel, isModal = false }: L
           ? formData.customLocation.trim()
           : formData.location;
 
-      let responseData: any = null;
-
-      if (token) {
-        const payload = new FormData();
-        payload.append('name', formData.name.trim());
-        payload.append('category', formData.category);
-        payload.append('location', resolvedLocation);
-        payload.append('date', formData.date);
-        payload.append('description', formData.description.trim());
-
-        if (formData.brand.trim()) payload.append('brand', formData.brand.trim());
-        if (formData.color.trim()) payload.append('color', formData.color.trim());
-        if (formData.distinguishingFeatures.trim()) {
-          payload.append('distinguishingFeatures', formData.distinguishingFeatures.trim());
-        }
-        if (formData.contactPhone.trim()) {
-          payload.append('contactPhone', formData.contactPhone.trim());
-        }
-
-        if (imageFile) {
-          payload.append('image', imageFile);
-        } else if (imagePreview) {
-          payload.append('image', imagePreview);
-        }
-
-        const res = await fetch('http://localhost:5000/api/lost-items', {
-          method: 'POST',
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-          body: payload,
-        });
-
-        const json = await res.json().catch(() => ({}));
-
-        if (!res.ok) {
-          throw new Error(json.message || 'Failed to submit lost item report.');
-        }
-
-        responseData = json.data || json;
-      }
-
-      const finalizedItem = {
-        id: responseData?._id || responseData?.id || Date.now(),
+      const responseData = await createLostItem({
         name: formData.name.trim(),
         category: formData.category,
-        brand: formData.brand.trim() || 'Unknown',
-        color: formData.color.trim() || 'Unspecified',
+        brand: formData.brand.trim() || undefined,
+        color: formData.color.trim() || undefined,
         location: resolvedLocation,
         date: formData.date,
         description: formData.description.trim(),
+        distinguishingFeatures: formData.distinguishingFeatures.trim() || undefined,
+        contactPhone: formData.contactPhone.trim() || undefined,
+        image: imageFile || undefined,
+      });
+
+      const finalizedItem = {
+        id: responseData?._id || Date.now(),
+        name: responseData?.name || formData.name.trim(),
+        category: responseData?.category || formData.category,
+        brand: responseData?.brand || formData.brand.trim() || 'Unknown',
+        color: responseData?.color || formData.color.trim() || 'Unspecified',
+        location: responseData?.location || resolvedLocation,
+        date: responseData?.date ? String(responseData.date).split('T')[0] : formData.date,
+        description: responseData?.description || formData.description.trim(),
         distinguishingFeatures: formData.distinguishingFeatures.trim(),
         image:
           responseData?.image ||
           imagePreview ||
           'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=900',
         status: 'Lost',
+        approvalStatus: responseData?.approvalStatus || 'pending',
         reportedBy: currentUser?.fullName || 'ASTU Student',
       };
 
@@ -251,11 +232,11 @@ export default function LostItemForm({ onSuccess, onCancel, isModal = false }: L
           </div>
 
           <div className="mt-5 inline-flex items-center gap-1.5 rounded-full border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/60 px-3.5 py-1 text-xs font-bold text-rose-700 dark:text-rose-400">
-            <Sparkles size={14} /> Report Broadcasted to Campus
+            <Sparkles size={14} /> Submitted for Admin Approval
           </div>
 
           <h2 className="mt-3 text-2xl sm:text-3xl font-black text-gray-900 dark:text-white tracking-tight">
-            Lost Item Report Published!
+            Lost Item Report Submitted!
           </h2>
 
           <p className="mt-2 text-sm text-gray-600 dark:text-gray-300 leading-relaxed max-w-md mx-auto">
@@ -263,7 +244,7 @@ export default function LostItemForm({ onSuccess, onCancel, isModal = false }: L
             <strong className="text-gray-900 dark:text-white font-bold">
               {createdItem?.name || formData.name}
             </strong>{' '}
-            is now registered. When someone reports finding it, you will receive an instant match alert.
+            has been sent to campus administrators for review. You can track its approval status in <strong>My Reports</strong>.
           </p>
 
           <div className="mt-6 rounded-2xl bg-gradient-to-br from-slate-50 to-rose-50/40 dark:from-[#1E2028] dark:to-[#181A20] p-4.5 text-xs text-gray-700 dark:text-gray-300 border border-rose-100 dark:border-[#2A2D35] text-left space-y-2.5">
@@ -272,9 +253,9 @@ export default function LostItemForm({ onSuccess, onCancel, isModal = false }: L
               What happens next?
             </p>
             <div className="space-y-1.5 pl-6 text-gray-600 dark:text-gray-400 text-xs">
-              <p>• Visible immediately on the <strong>ASTU Lost Items Directory</strong>.</p>
-              <p>• Automatically matched against current and incoming found property.</p>
-              <p>• You will be notified in <strong>My Claims</strong> or <strong>Notifications</strong> when verified.</p>
+              <p>• Your report enters <strong>Pending</strong> status for admin verification.</p>
+              <p>• Once approved by an administrator, it becomes visible on the <strong>ASTU Lost Items Directory</strong>.</p>
+              <p>• You will be notified in <strong>My Reports</strong> and <strong>Notifications</strong> on approval or matches.</p>
             </div>
           </div>
 
@@ -703,6 +684,11 @@ export default function LostItemForm({ onSuccess, onCancel, isModal = false }: L
           </div>
         </form>
       </div>
+      <AuthRequiredModal
+        isOpen={showAuthModal}
+        onClose={() => setShowAuthModal(false)}
+        actionLabel="report a lost item"
+      />
     </div>
   );
 }

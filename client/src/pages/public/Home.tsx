@@ -3,7 +3,7 @@ import Footer from '../../components/common/Footer';
 import { formatDisplayDate } from '../../components/common/ItemDetails';
 import ItemDetailsModal, { type ModalItem } from '../../components/common/ItemDetailsModal';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import {
     Search,
@@ -22,9 +22,8 @@ export default function Home() {
     const [selectedItem, setSelectedItem] = useState<ModalItem | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
 
-    // Sample items.
-    // Later, replace this array with data retrieved from your backend.
-    const items = [
+    // Sample fallback items when server is offline or no approved items exist yet.
+    const sampleItems = [
         {
             id: 1,
             name: 'Green wireless headphones',
@@ -82,6 +81,71 @@ export default function Home() {
             status: 'Found',
         },
     ];
+
+    const [items, setItems] = useState<ModalItem[]>(sampleItems);
+
+    useEffect(() => {
+        let active = true;
+        const loadRecentItems = async () => {
+            try {
+                const [lostRes, foundRes] = await Promise.all([
+                    fetch('http://localhost:5000/api/lost-items?limit=4'),
+                    fetch('http://localhost:5000/api/found-items?limit=4'),
+                ]);
+
+                const lostJson = lostRes.ok ? await lostRes.json() : { data: [] };
+                const foundJson = foundRes.ok ? await foundRes.json() : { items: [] };
+
+                const lostList = Array.isArray(lostJson.data) ? lostJson.data : [];
+                const foundList = Array.isArray(foundJson.items) ? foundJson.items : [];
+
+                const normalizedLost = lostList.map((it: any) => ({
+                    id: it._id,
+                    _id: it._id,
+                    name: it.name,
+                    category: it.category,
+                    brand: it.brand || 'Unknown',
+                    color: it.color || 'Unknown',
+                    description: it.description,
+                    location: it.location,
+                    date: it.date ? String(it.date).split('T')[0] : '',
+                    image: it.image,
+                    status: it.status === 'returned' ? 'Returned' : 'Lost',
+                    _sortDate: new Date(it.createdAt || it.date || 0).getTime(),
+                }));
+
+                const normalizedFound = foundList.map((it: any) => ({
+                    id: it._id,
+                    _id: it._id,
+                    name: it.name,
+                    category: it.category,
+                    brand: it.brand || 'Unknown',
+                    color: it.color || 'Unknown',
+                    description: it.description,
+                    location: it.foundLocation || it.location || 'ASTU Campus',
+                    date: it.foundDate ? String(it.foundDate).split('T')[0] : '',
+                    image: it.image,
+                    status: it.status === 'claimed' ? 'Claimed' : it.status === 'returned' ? 'Returned' : 'Found',
+                    _sortDate: new Date(it.createdAt || it.foundDate || 0).getTime(),
+                }));
+
+                const combined = [...normalizedLost, ...normalizedFound]
+                    .sort((a, b) => b._sortDate - a._sortDate)
+                    .slice(0, 4);
+
+                if (active && combined.length > 0) {
+                    setItems(combined);
+                }
+            } catch {
+                // Keep sample fallback when offline
+            }
+        };
+
+        loadRecentItems();
+        return () => {
+            active = false;
+        };
+    }, []);
 
     const steps = [
         {
@@ -217,92 +281,87 @@ export default function Home() {
 
                 {/* ================= HERO SECTION ================= */}
 
-                <section className="relative mx-auto grid max-w-7xl grid-cols-1 items-center gap-10 overflow-hidden px-6 py-12 lg:grid-cols-2 lg:py-16">
+                <section className="relative w-full mx-0 px-0 mt-0 pt-0 pb-8 lg:pb-12">
 
-                    {/* Hero Text */}
-                    <div className="fb-fade-up relative z-10 space-y-6">
+                    <div className="relative overflow-hidden border-b border-emerald-200/60 dark:border-[#2A2D35]/80 bg-[#f5faf7]/35 dark:bg-[#0D0E12]/50 backdrop-blur-[2px] py-10 sm:py-14 lg:py-16 shadow-[0_18px_50px_-15px_rgba(16,91,69,0.12)] dark:shadow-[0_20px_50px_-15px_rgba(0,0,0,0.75)]">
 
-                        <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/50 px-3.5 py-1.5 text-xs font-semibold text-emerald-950 dark:text-emerald-300">
-                            <GraduationCap className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
-                            Adama Science and Technology University
-                        </div>
+                        {/* Transparent ASTU Gate Background Layer */}
+                        <img
+                            src="/images/campus-gate.jpg"
+                            alt=""
+                            aria-hidden="true"
+                            className="absolute inset-0 h-full w-full object-cover object-center opacity-35 dark:opacity-40 dark:brightness-75 dark:contrast-125 pointer-events-none select-none"
+                        />
 
-                        <h2 className="max-w-2xl text-3xl font-extrabold leading-[1.15] tracking-tight text-emerald-950 dark:text-white sm:text-4xl lg:text-5xl">
-                            Find What You Lost
-                            <br />
-                            or Help Someone
-                            <br />
-                            <span className="text-emerald-800 dark:text-emerald-400">
-                                Find It Back.
-                            </span>
-                        </h2>
-
-                        <p className="max-w-xl text-sm leading-relaxed text-gray-600 dark:text-gray-300 sm:text-base">
-                            University FindBack connects ASTU students to recover lost
-                            items and return found belongings.
-                        </p>
-
-                        {/* Hero Buttons */}
-                        <div className="flex flex-wrap gap-4 pt-2">
-
-                            <a
-                                href="/lost-items"
-                                className="group inline-flex items-center gap-3 rounded-full bg-emerald-900 dark:bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition duration-300 hover:-translate-y-0.5 hover:bg-emerald-950 dark:hover:bg-emerald-500 hover:shadow-md sm:px-6 sm:py-3"
-                            >
-                                <Search className="h-4 w-4 transition-transform group-hover:scale-110" />
-                                Search Items
-                            </a>
-
-                        </div>
-
-                    </div>
-
-                    {/* Hero Image - Vertical Rectangle Modern Presentation */}
-                    <div className="fb-fade-up fb-delay-2 relative flex items-center justify-center lg:justify-end">
+                        {/* Translucent Gradient Wash for Text Readability */}
+                        <div
+                            aria-hidden="true"
+                            className="absolute inset-0 bg-gradient-to-r from-[#f5faf7]/85 via-[#f5faf7]/45 to-emerald-950/5 dark:from-[#0D0E12]/90 dark:via-[#0D0E12]/60 dark:to-[#0D0E12]/30 pointer-events-none"
+                        />
 
                         {/* Ambient Glows */}
-                        <div className="absolute -left-6 -top-6 h-72 w-72 rounded-full bg-emerald-300/25 dark:bg-emerald-600/20 blur-3xl pointer-events-none" />
-                        <div className="absolute -right-6 -bottom-6 h-72 w-72 rounded-full bg-teal-400/20 dark:bg-teal-500/15 blur-3xl pointer-events-none" />
+                        <div className="absolute -left-10 -top-10 h-64 w-64 rounded-full bg-emerald-300/15 dark:bg-emerald-600/10 blur-3xl pointer-events-none" />
+                        <div className="absolute -right-10 -bottom-10 h-64 w-64 rounded-full bg-teal-400/10 dark:bg-teal-500/10 blur-3xl pointer-events-none" />
 
-                        {/* Vertical Framed Card */}
-                        <div className="relative w-full max-w-[360px] sm:max-w-[390px] rounded-[28px] p-2.5 sm:p-3 bg-gradient-to-b from-white/90 via-white/50 to-white/80 dark:from-[#2A2D35]/80 dark:via-[#181A20]/60 dark:to-[#181A20]/90 backdrop-blur-xl border border-white/80 dark:border-white/10 shadow-[0_20px_60px_-15px_rgba(16,91,69,0.2)] dark:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.7)] transition-transform duration-500 hover:-translate-y-1">
+                        <div className="relative z-10 mx-auto max-w-7xl px-6 grid grid-cols-1 items-end gap-8 lg:grid-cols-12">
 
-                            {/* Top Floating Badge */}
-                            <div className="absolute top-5 left-5 z-20 flex items-center gap-2 rounded-full bg-emerald-950/85 dark:bg-[#0D0E12]/90 px-3.5 py-1.5 text-xs font-semibold text-emerald-200 backdrop-blur-md border border-emerald-500/40 shadow-lg">
-                                <span className="relative flex h-2 w-2">
-                                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
-                                    <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400"></span>
-                                </span>
-                                <span>ASTU Campus Gate</span>
-                            </div>
+                            {/* Hero Text */}
+                            <div className="fb-fade-up space-y-6 lg:col-span-7">
 
-                            {/* Image Container with Vertical Aspect Ratio */}
-                            <div className="relative overflow-hidden rounded-[22px] aspect-[3/4] w-full bg-gray-900 group">
-                                <img
-                                    src="/images/campus-gate.jpg"
-                                    alt="ASTU University Campus Gate"
-                                    className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
-                                />
-
-                                {/* Ambient Depth Gradient */}
-                                <div className="absolute inset-0 bg-gradient-to-t from-emerald-950/70 via-black/10 to-transparent pointer-events-none" />
-                            </div>
-
-                            {/* Floating Message Card */}
-                            <div className="fb-float absolute bottom-6 left-5 right-5 z-20 flex items-center gap-3 rounded-2xl border border-white/80 dark:border-[#2A2D35] bg-white/95 dark:bg-[#181A20]/95 p-3.5 shadow-xl backdrop-blur-xl">
-
-                                <div className="rounded-xl bg-emerald-100 dark:bg-emerald-950/70 p-2.5 text-emerald-900 dark:text-emerald-300 shadow-inner shrink-0">
-                                    <Heart className="h-4 w-4" />
+                                <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50/90 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800/60 px-3.5 py-1.5 text-xs font-semibold text-emerald-950 dark:text-emerald-300 shadow-xs backdrop-blur-xs">
+                                    <GraduationCap className="h-4 w-4 text-emerald-900 dark:text-emerald-400" />
+                                    Adama Science and Technology University
                                 </div>
 
-                                <div className="min-w-0 flex-1">
-                                    <h3 className="text-sm font-bold text-gray-900 dark:text-white truncate">
-                                        Help it find its owner.
-                                    </h3>
+                                <h2 className="max-w-2xl text-3xl font-extrabold leading-[1.15] tracking-tight text-emerald-950 dark:text-white sm:text-4xl lg:text-5xl">
+                                    Find What You Lost
+                                    <br />
+                                    or Help Someone
+                                    <br />
+                                    <span className="text-emerald-800 dark:text-emerald-400">
+                                        Find It Back.
+                                    </span>
+                                </h2>
 
-                                    <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400 truncate">
-                                        Together, we help our community.
-                                    </p>
+                                <p className="max-w-xl text-sm leading-relaxed text-gray-700 dark:text-gray-200 sm:text-base">
+                                    University FindBack connects ASTU students to recover lost
+                                    items and return found belongings.
+                                </p>
+
+                                {/* Hero Buttons */}
+                                <div className="flex flex-wrap gap-4 pt-2">
+
+                                    <a
+                                        href="/lost-items"
+                                        className="group inline-flex items-center gap-3 rounded-full bg-emerald-900 dark:bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition duration-300 hover:-translate-y-0.5 hover:bg-emerald-950 dark:hover:bg-emerald-500 hover:shadow-md sm:px-6 sm:py-3"
+                                    >
+                                        <Search className="h-4 w-4 transition-transform group-hover:scale-110" />
+                                        Search Items
+                                    </a>
+
+                                </div>
+
+                            </div>
+
+                            {/* Floating Community Card */}
+                            <div className="fb-fade-up fb-delay-2 flex items-end justify-start lg:col-span-5 lg:justify-end">
+
+                                <div className="fb-float flex w-full max-w-sm items-center gap-3 rounded-2xl border border-white/80 dark:border-[#2A2D35] bg-white/90 dark:bg-[#181A20]/90 p-4 shadow-xl backdrop-blur-xl">
+
+                                    <div className="rounded-xl bg-emerald-100 dark:bg-emerald-950/70 p-2.5 text-emerald-900 dark:text-emerald-300 shadow-inner shrink-0">
+                                        <Heart className="h-4 w-4" />
+                                    </div>
+
+                                    <div className="min-w-0 flex-1">
+                                        <h3 className="text-sm font-bold text-gray-900 dark:text-white truncate">
+                                            Help it find its owner.
+                                        </h3>
+
+                                        <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400 truncate">
+                                            Together, we help our community.
+                                        </p>
+                                    </div>
+
                                 </div>
 
                             </div>

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { Search, Eye, Check, X, RefreshCw, RotateCw } from "lucide-react";
+import { Search, Eye, Check, X, RefreshCw, RotateCw, Shield } from "lucide-react";
 import AdminLayout from "../../components/admin/AdminLayout";
 import {
     fetchAdminLostItems,
@@ -10,18 +10,26 @@ import {
 
 interface LostItem {
     _id: string;
-    title: string;
+    name: string;
+    title?: string;
     description: string;
     category: string;
+    brand?: string;
+    color?: string;
     location?: string;
     date?: string;
-    approvalStatus: "pending" | "approved" | "rejected" | "returned";
+    distinguishingFeatures?: string;
+    contactPhone?: string;
+    rejectionReason?: string;
+    status?: "lost" | "match_found" | "returned";
+    approvalStatus: "pending" | "approved" | "rejected";
     reportedBy?: { fullName: string; email: string; studentId: string };
     createdAt: string;
     image?: string;
 }
 
-function StatusBadge({ status }: { status: string }) {
+function StatusBadge({ approvalStatus, status }: { approvalStatus: string; status?: string }) {
+    const displayStatus = status === "returned" ? "returned" : approvalStatus;
     const styles: Record<string, string> = {
         pending: "bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300",
         approved: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300",
@@ -29,8 +37,8 @@ function StatusBadge({ status }: { status: string }) {
         returned: "bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300",
     };
     return (
-        <span className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${styles[status] || "bg-slate-100 text-slate-600 dark:bg-[#2A2D35] dark:text-[#9CA3AF]"}`}>
-            {status}
+        <span className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${styles[displayStatus] || "bg-slate-100 text-slate-600 dark:bg-[#2A2D35] dark:text-[#9CA3AF]"}`}>
+            {displayStatus}
         </span>
     );
 }
@@ -68,13 +76,16 @@ export default function ManageLostItems() {
 
     const notify = (msg: string) => {
         setActionMsg(msg);
-        setTimeout(() => setActionMsg(""), 3000);
+        setTimeout(() => setActionMsg(""), 3500);
     };
+
+    const getItemName = (item: LostItem) => item.name || item.title || "Untitled Item";
 
     const handleApprove = async (item: LostItem) => {
         try {
             await approveLostItem(item._id);
-            notify(`"${item.title}" approved successfully.`);
+            notify(`"${getItemName(item)}" approved and published to Lost Items directory.`);
+            if (viewItem?._id === item._id) setViewItem(null);
             load();
         } catch (err: unknown) {
             notify(err instanceof Error ? err.message : "Action failed");
@@ -83,9 +94,11 @@ export default function ManageLostItems() {
 
     const handleReject = async () => {
         if (!rejectTarget) return;
+        const reason = rejectReason.trim() || "Report rejected by administrator.";
         try {
-            await rejectLostItem(rejectTarget._id, rejectReason || "Rejected by admin");
-            notify(`"${rejectTarget.title}" rejected.`);
+            await rejectLostItem(rejectTarget._id, reason);
+            notify(`"${getItemName(rejectTarget)}" rejected.`);
+            if (viewItem?._id === rejectTarget._id) setViewItem(null);
             setRejectTarget(null);
             setRejectReason("");
             load();
@@ -97,7 +110,8 @@ export default function ManageLostItems() {
     const handleConfirmReturn = async (item: LostItem) => {
         try {
             await confirmLostReturn(item._id);
-            notify(`"${item.title}" marked as returned.`);
+            notify(`"${getItemName(item)}" marked as returned.`);
+            if (viewItem?._id === item._id) setViewItem(null);
             load();
         } catch (err: unknown) {
             notify(err instanceof Error ? err.message : "Action failed");
@@ -105,7 +119,9 @@ export default function ManageLostItems() {
     };
 
     const filtered = items.filter((item) =>
-        `${item.title} ${item.category} ${item.reportedBy?.fullName || ""}`.toLowerCase().includes(search.toLowerCase())
+        `${getItemName(item)} ${item.category} ${item.location || ""} ${item.reportedBy?.fullName || ""}`
+            .toLowerCase()
+            .includes(search.toLowerCase())
     );
 
     return (
@@ -136,8 +152,8 @@ export default function ManageLostItems() {
                     {[
                         { label: "Total Reports", value: items.length, color: "text-blue-600 dark:text-blue-400" },
                         { label: "Pending", value: items.filter(i => i.approvalStatus === "pending").length, color: "text-amber-600 dark:text-amber-400" },
-                        { label: "Approved", value: items.filter(i => i.approvalStatus === "approved").length, color: "text-emerald-600 dark:text-emerald-400" },
-                        { label: "Rejected", value: items.filter(i => i.approvalStatus === "rejected").length, color: "text-red-600 dark:text-red-400" },
+                        { label: "Approved", value: items.filter(i => i.approvalStatus === "approved" && i.status !== "returned").length, color: "text-emerald-600 dark:text-emerald-400" },
+                        { label: "Returned / Rejected", value: items.filter(i => i.status === "returned" || i.approvalStatus === "rejected").length, color: "text-purple-600 dark:text-purple-400" },
                     ].map(({ label, value, color }) => (
                         <div key={label} className="glass-card rounded-2xl p-5 transition-all hover:-translate-y-0.5">
                             <p className="text-sm text-[#6B7280] dark:text-[#9CA3AF]">{label}</p>
@@ -195,10 +211,17 @@ export default function ManageLostItems() {
                                     {filtered.map((item) => (
                                         <tr key={item._id} className="hover:bg-slate-50/70 dark:hover:bg-[#2A2D35]/30 transition-colors">
                                             <td className="px-5 py-4">
-                                                <p className="font-semibold text-[#111827] dark:text-[#F3F4F6]">{item.title}</p>
-                                                <p className="text-xs text-[#6B7280] dark:text-[#9CA3AF] line-clamp-1">{item.description}</p>
+                                                <div className="flex items-center gap-3">
+                                                    {item.image && (
+                                                        <img src={item.image} alt={getItemName(item)} className="h-10 w-10 rounded-xl object-cover border border-[#E2E8F0] dark:border-[#2A2D35] shrink-0" />
+                                                    )}
+                                                    <div className="min-w-0">
+                                                        <p className="font-semibold text-[#111827] dark:text-[#F3F4F6] truncate">{getItemName(item)}</p>
+                                                        <p className="text-xs text-[#6B7280] dark:text-[#9CA3AF] line-clamp-1">{item.description}</p>
+                                                    </div>
+                                                </div>
                                             </td>
-                                            <td className="px-5 py-4 text-[#6B7280] dark:text-[#9CA3AF]">{item.category || "—"}</td>
+                                            <td className="px-5 py-4 text-[#6B7280] dark:text-[#9CA3AF] capitalize">{item.category || "—"}</td>
                                             <td className="px-5 py-4">
                                                 <p className="font-medium text-[#111827] dark:text-[#F3F4F6]">{item.reportedBy?.fullName || "Unknown"}</p>
                                                 <p className="text-xs text-[#6B7280] dark:text-[#9CA3AF]">{item.reportedBy?.studentId || ""}</p>
@@ -206,7 +229,9 @@ export default function ManageLostItems() {
                                             <td className="px-5 py-4 text-[#6B7280] dark:text-[#9CA3AF] text-xs">
                                                 {new Date(item.createdAt).toLocaleDateString()}
                                             </td>
-                                            <td className="px-5 py-4"><StatusBadge status={item.approvalStatus} /></td>
+                                            <td className="px-5 py-4">
+                                                <StatusBadge approvalStatus={item.approvalStatus} status={item.status} />
+                                            </td>
                                             <td className="px-5 py-4 text-right">
                                                 <div className="flex items-center justify-end gap-1">
                                                     <button title="View Details" onClick={() => setViewItem(item)} className="rounded-lg p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors cursor-pointer"><Eye size={16} /></button>
@@ -216,7 +241,7 @@ export default function ManageLostItems() {
                                                             <button title="Reject Report" onClick={() => setRejectTarget(item)} className="rounded-lg p-2 text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors cursor-pointer"><X size={16} /></button>
                                                         </>
                                                     )}
-                                                    {item.approvalStatus === "approved" && (
+                                                    {item.approvalStatus === "approved" && item.status !== "returned" && (
                                                         <button title="Mark returned" onClick={() => handleConfirmReturn(item)} className="rounded-lg p-2 text-blue-600 dark:text-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/40 transition-colors cursor-pointer"><RotateCw size={16} /></button>
                                                     )}
                                                 </div>
@@ -236,35 +261,67 @@ export default function ManageLostItems() {
                 {viewItem && (
                     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 dark:bg-black/80 backdrop-blur-xs p-4 animate-in fade-in">
                         <div className="w-full max-w-lg rounded-3xl bg-white dark:bg-[#181A20] border border-[#E2E8F0] dark:border-[#2A2D35] p-6 shadow-2xl animate-in zoom-in-95 duration-200 max-h-[90vh] overflow-y-auto">
-                            <div className="mb-4 flex items-start justify-between">
-                                <h2 className="text-lg font-bold text-[#111827] dark:text-[#F3F4F6]">{viewItem.title}</h2>
+                            <div className="mb-4 flex items-start justify-between gap-3">
+                                <div>
+                                    <h2 className="text-lg font-bold text-[#111827] dark:text-[#F3F4F6]">{getItemName(viewItem)}</h2>
+                                    <div className="mt-1">
+                                        <StatusBadge approvalStatus={viewItem.approvalStatus} status={viewItem.status} />
+                                    </div>
+                                </div>
                                 <button onClick={() => setViewItem(null)} className="rounded-lg p-1 text-[#6B7280] dark:text-[#9CA3AF] hover:bg-slate-100 dark:hover:bg-[#2A2D35] cursor-pointer"><X size={18} /></button>
                             </div>
                             {viewItem.image && (
-                                <img src={viewItem.image} alt={viewItem.title} className="mb-4 w-full rounded-2xl object-cover h-48 border border-[#E2E8F0] dark:border-[#2A2D35]" />
+                                <img src={viewItem.image} alt={getItemName(viewItem)} className="mb-4 w-full rounded-2xl object-cover h-48 border border-[#E2E8F0] dark:border-[#2A2D35]" />
                             )}
                             <div className="space-y-3 text-sm">
                                 {[
                                     ["Category", viewItem.category || "—"],
+                                    ["Brand", viewItem.brand || "—"],
+                                    ["Color", viewItem.color || "—"],
                                     ["Location", viewItem.location || "—"],
                                     ["Date Lost", viewItem.date ? new Date(viewItem.date).toLocaleDateString() : "—"],
-                                    ["Status", viewItem.approvalStatus],
                                     ["Reported By", viewItem.reportedBy?.fullName || "Unknown"],
                                     ["Student ID", viewItem.reportedBy?.studentId || "—"],
                                     ["Email", viewItem.reportedBy?.email || "—"],
+                                    ["Contact Phone", viewItem.contactPhone || "—"],
                                     ["Submitted", new Date(viewItem.createdAt).toLocaleString()],
                                 ].map(([k, v]) => (
                                     <div key={k} className="flex justify-between border-b border-[#E2E8F0] dark:border-[#2A2D35] pb-2 last:border-0">
                                         <span className="text-[#6B7280] dark:text-[#9CA3AF]">{k}</span>
-                                        <span className="font-medium text-[#111827] dark:text-[#F3F4F6] text-right max-w-[60%]">{v}</span>
+                                        <span className="font-medium text-[#111827] dark:text-[#F3F4F6] text-right max-w-[60%] capitalize">{v}</span>
                                     </div>
                                 ))}
                                 <div className="border-b border-[#E2E8F0] dark:border-[#2A2D35] pb-2">
                                     <p className="text-[#6B7280] dark:text-[#9CA3AF] mb-1">Description</p>
                                     <p className="text-[#111827] dark:text-[#F3F4F6] text-xs leading-5">{viewItem.description}</p>
                                 </div>
+                                {viewItem.distinguishingFeatures && (
+                                    <div className="rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 p-3">
+                                        <p className="text-amber-800 dark:text-amber-300 text-xs font-bold flex items-center gap-1.5 mb-1">
+                                            <Shield size={13} /> Confidential Secret Marks
+                                        </p>
+                                        <p className="text-amber-900 dark:text-amber-200 text-xs leading-5">{viewItem.distinguishingFeatures}</p>
+                                    </div>
+                                )}
+                                {viewItem.rejectionReason && (
+                                    <div className="rounded-xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800/50 p-3">
+                                        <p className="text-red-700 dark:text-red-300 text-xs font-bold mb-1">Rejection Reason</p>
+                                        <p className="text-red-800 dark:text-red-200 text-xs leading-5">{viewItem.rejectionReason}</p>
+                                    </div>
+                                )}
                             </div>
-                            <button onClick={() => setViewItem(null)} className="mt-5 w-full rounded-xl bg-slate-100 dark:bg-[#2A2D35] py-2.5 text-sm font-semibold text-[#111827] dark:text-[#F3F4F6] hover:bg-slate-200 dark:hover:bg-[#2A2D35]/80 transition-colors cursor-pointer">Close</button>
+                            <div className="mt-5 flex flex-wrap gap-2">
+                                {viewItem.approvalStatus === "pending" && (
+                                    <>
+                                        <button onClick={() => handleApprove(viewItem)} className="flex-1 rounded-xl bg-emerald-600 py-2.5 text-sm font-semibold text-white hover:bg-emerald-700 transition-colors cursor-pointer">Approve</button>
+                                        <button onClick={() => setRejectTarget(viewItem)} className="flex-1 rounded-xl bg-red-600 py-2.5 text-sm font-semibold text-white hover:bg-red-700 transition-colors cursor-pointer">Reject</button>
+                                    </>
+                                )}
+                                {viewItem.approvalStatus === "approved" && viewItem.status !== "returned" && (
+                                    <button onClick={() => handleConfirmReturn(viewItem)} className="flex-1 rounded-xl bg-blue-600 py-2.5 text-sm font-semibold text-white hover:bg-blue-700 transition-colors cursor-pointer">Mark Returned</button>
+                                )}
+                                <button onClick={() => setViewItem(null)} className="flex-1 rounded-xl bg-slate-100 dark:bg-[#2A2D35] py-2.5 text-sm font-semibold text-[#111827] dark:text-[#F3F4F6] hover:bg-slate-200 dark:hover:bg-[#2A2D35]/80 transition-colors cursor-pointer">Close</button>
+                            </div>
                         </div>
                     </div>
                 )}
@@ -274,11 +331,11 @@ export default function ManageLostItems() {
                     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 dark:bg-black/80 backdrop-blur-xs p-4 animate-in fade-in">
                         <div className="w-full max-w-sm rounded-3xl bg-white dark:bg-[#181A20] border border-[#E2E8F0] dark:border-[#2A2D35] p-6 shadow-2xl animate-in zoom-in-95 duration-200">
                             <h2 className="text-lg font-bold text-[#111827] dark:text-[#F3F4F6] mb-1">Reject Report</h2>
-                            <p className="text-sm text-[#6B7280] dark:text-[#9CA3AF] mb-4">Provide a reason for rejecting <strong>"{rejectTarget.title}"</strong>.</p>
+                            <p className="text-sm text-[#6B7280] dark:text-[#9CA3AF] mb-4">Provide a reason for rejecting <strong>"{getItemName(rejectTarget)}"</strong>.</p>
                             <textarea
                                 value={rejectReason}
                                 onChange={e => setRejectReason(e.target.value)}
-                                placeholder="Reason for rejection (optional)..."
+                                placeholder="Reason for rejection..."
                                 className="w-full rounded-xl border border-[#E2E8F0] dark:border-[#2A2D35] bg-white dark:bg-[#0D0E12] px-4 py-3 text-sm text-[#111827] dark:text-[#F3F4F6] outline-none focus:border-red-400 resize-none"
                                 rows={3}
                             />

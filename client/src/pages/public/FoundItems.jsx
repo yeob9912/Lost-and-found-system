@@ -19,6 +19,8 @@ import Navbar from "../../components/common/Navbar";
 import Footer from "../../components/common/Footer";
 import { formatDisplayDate } from "../../components/common/ItemDetails";
 import ItemDetailsModal from "../../components/common/ItemDetailsModal";
+import AuthRequiredModal from "../../components/common/AuthRequiredModal";
+import { getCurrentUser, getToken, verifySession } from "../../services/authService";
 
 const sampleFoundItems = [
     {
@@ -78,16 +80,99 @@ const categories = [
     "Bags",
     "Accessories",
     "Educational Materials",
+    "Documents / ID",
+    "Clothing",
+    "Keys",
     "Other",
 ];
 
 export default function FoundItems() {
-    const [items, setItems] = useState(sampleFoundItems);
+    const [items, setItems] = useState([]);
+    const [loading, setLoading] = useState(true);
     const [showReportModal, setShowReportModal] = useState(false);
+    const [showAuthModal, setShowAuthModal] = useState(false);
     const [successBanner, setSuccessBanner] = useState("");
     const [searchTerm, setSearchTerm] = useState("");
     const [selectedCategory, setSelectedCategory] = useState("All Categories");
     const [selectedItem, setSelectedItem] = useState(null);
+
+    // Fetch live approved found items from backend API
+    useEffect(() => {
+        let isMounted = true;
+        const fetchFoundItems = async () => {
+            setLoading(true);
+            try {
+                const res = await fetch("http://localhost:5000/api/found-items?limit=50");
+                if (res.ok) {
+                    const data = await res.json();
+                    const apiItems = Array.isArray(data.items)
+                        ? data.items
+                        : Array.isArray(data.data)
+                          ? data.data
+                          : Array.isArray(data)
+                            ? data
+                            : [];
+                    if (isMounted) {
+                        const normalized = apiItems.map((it) => ({
+                            id: it._id || it.id,
+                            _id: it._id,
+                            name: it.name,
+                            category: it.category || "Other",
+                            brand: it.brand || "Unknown",
+                            color: it.color || "Unknown",
+                            location: it.foundLocation || it.location || "ASTU Campus",
+                            date: it.foundDate
+                                ? String(it.foundDate).split("T")[0]
+                                : it.date
+                                  ? String(it.date).split("T")[0]
+                                  : new Date().toISOString().split("T")[0],
+                            description: it.description,
+                            image:
+                                it.image ||
+                                "https://images.unsplash.com/photo-1546435770-a3e426bf472b?auto=format&fit=crop&w=800&q=85",
+                            status:
+                                it.status === "claimed"
+                                    ? "Claimed"
+                                    : it.status === "returned"
+                                      ? "Returned"
+                                      : "Found",
+                        }));
+                        setItems(normalized);
+                    }
+                } else if (isMounted) {
+                    setItems(sampleFoundItems);
+                }
+            } catch {
+                // Keep sample items only if backend is offline
+                if (isMounted) {
+                    setItems(sampleFoundItems);
+                }
+            } finally {
+                if (isMounted) {
+                    setLoading(false);
+                }
+            }
+        };
+        fetchFoundItems();
+        return () => {
+            isMounted = false;
+        };
+    }, []);
+
+    const handleOpenReportModal = async () => {
+        const user = getCurrentUser();
+        const token = getToken();
+        if (!user || !token) {
+            setShowAuthModal(true);
+            return;
+        }
+        const liveUser = await verifySession();
+        if (!liveUser) {
+            setShowAuthModal(true);
+            return;
+        }
+        setShowReportModal(true);
+    };
 
     const filteredItems = useMemo(() => {
         return items.filter((item) => {
@@ -95,10 +180,11 @@ export default function FoundItems() {
             const matchesSearch =
                 !search ||
                 [item.name, item.category, item.brand, item.color, item.location, item.description]
-                    .some((value) => value.toLowerCase().includes(search));
+                    .some((value) => value && value.toLowerCase().includes(search));
 
             const matchesCategory =
-                selectedCategory === "All Categories" || item.category === selectedCategory;
+                selectedCategory === "All Categories" ||
+                (item.category || "").toLowerCase() === selectedCategory.toLowerCase();
 
             return matchesSearch && matchesCategory;
         });
@@ -132,7 +218,7 @@ export default function FoundItems() {
                             <div className="mt-5 flex flex-wrap items-center gap-2.5">
                                 <button
                                     type="button"
-                                    onClick={() => setShowReportModal(true)}
+                                    onClick={handleOpenReportModal}
                                     className="inline-flex items-center gap-2 rounded-xl bg-white px-4.5 py-2 sm:px-5 sm:py-2.5 text-xs sm:text-sm font-bold text-emerald-900 shadow-sm transition hover:-translate-y-0.5 hover:bg-emerald-50"
                                 >
                                     <PlusCircle size={16} />
@@ -192,7 +278,13 @@ export default function FoundItems() {
                     </div>
 
                     {/* Items Grid */}
-                    {filteredItems.length > 0 ? (
+                    {loading ? (
+                        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                            {[1, 2, 3].map((n) => (
+                                <div key={n} className="glass-card h-96 animate-pulse rounded-2xl border border-gray-200/70 dark:border-[#2A2D35]" />
+                            ))}
+                        </div>
+                    ) : filteredItems.length > 0 ? (
                         <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
                             {filteredItems.map((item) => (
                                 <article
@@ -281,7 +373,7 @@ export default function FoundItems() {
                             </div>
                             <button
                                 type="button"
-                                onClick={() => setShowReportModal(true)}
+                                onClick={handleOpenReportModal}
                                 className="flex shrink-0 items-center gap-2 rounded-xl bg-white px-6 py-3.5 font-bold text-emerald-800 shadow-sm transition hover:bg-emerald-50"
                             >
                                 <PlusCircle size={17} />
@@ -308,9 +400,8 @@ export default function FoundItems() {
                             isModal
                             onCancel={() => setShowReportModal(false)}
                             onSuccess={(newItem) => {
-                                setItems((prev) => [newItem, ...prev]);
                                 setShowReportModal(false);
-                                setSuccessBanner(`The found item "${newItem.name}" has been successfully registered!`);
+                                setSuccessBanner(`The found item "${newItem.name}" has been submitted and is awaiting admin approval.`);
                                 setTimeout(() => setSuccessBanner(""), 6000);
                             }}
                         />
@@ -321,6 +412,12 @@ export default function FoundItems() {
             <ItemDetailsModal
                 item={selectedItem}
                 onClose={() => setSelectedItem(null)}
+            />
+
+            <AuthRequiredModal
+                isOpen={showAuthModal}
+                onClose={() => setShowAuthModal(false)}
+                actionLabel="report a found item"
             />
 
             <Footer />

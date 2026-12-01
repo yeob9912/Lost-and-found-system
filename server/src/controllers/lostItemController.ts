@@ -17,7 +17,7 @@ interface AuthRequest extends Request {
 }
 
 const getUserId = (req: AuthRequest): string => {
-    return req.user?.userId || req.user?.id || req.user?._id || "672f00000000000000000001";
+    return req.user?.userId || req.user?.id || req.user?._id || "";
 };
 
 const isAdmin = (req: AuthRequest): boolean => {
@@ -29,13 +29,18 @@ const sendNotification = async (
     userId: mongoose.Types.ObjectId | string,
     title: string,
     message: string,
-    relatedId: mongoose.Types.ObjectId | string
+    relatedId: mongoose.Types.ObjectId | string,
+    type:
+        | "LOST_ITEM_SUBMITTED"
+        | "LOST_ITEM_APPROVED"
+        | "LOST_ITEM_REJECTED"
+        | "ITEM_RETURNED" = "LOST_ITEM_SUBMITTED"
 ): Promise<void> => {
     await Notification.create({
         recipient: userId,
         title,
         message,
-        type: "LOST_ITEM_SUBMITTED",
+        type,
         relatedEntityType: "LostItem",
         relatedEntityId: relatedId,
         isRead: false,
@@ -85,7 +90,10 @@ const uploadImage = (
 
 // Delete Cloudinary image
 const deleteImage = async (publicId: string): Promise<void> => {
-    if (publicId) {
+    if (
+        publicId &&
+        !["external_ref", "inline_upload", "default_placeholder"].includes(publicId)
+    ) {
         await cloudinary.uploader.destroy(publicId, {
             resource_type: "image",
         });
@@ -118,6 +126,8 @@ export const createLostItem = async (
             location,
             date,
             description,
+            distinguishingFeatures,
+            contactPhone,
         } = req.body;
 
         if (
@@ -146,19 +156,22 @@ export const createLostItem = async (
         let publicId = "";
 
         if (req.file) {
-            const uploaded = await uploadImage(req.file.buffer);
-            uploadedPublicId = uploaded.public_id;
-            imageUrl = uploaded.secure_url;
-            publicId = uploaded.public_id;
+            try {
+                const uploaded = await uploadImage(req.file.buffer);
+                uploadedPublicId = uploaded.public_id;
+                imageUrl = uploaded.secure_url;
+                publicId = uploaded.public_id;
+            } catch (uploadErr) {
+                console.warn("Cloudinary upload failed, falling back to inline data URL:", uploadErr);
+                imageUrl = `data:${req.file.mimetype};base64,${req.file.buffer.toString("base64")}`;
+                publicId = "inline_upload";
+            }
         } else if (req.body.image) {
             imageUrl = req.body.image;
             publicId = "external_ref";
         } else {
-            res.status(400).json({
-                success: false,
-                message: "Item image is required",
-            });
-            return;
+            imageUrl = "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=900";
+            publicId = "default_placeholder";
         }
 
         const lostItem = await LostItem.create({
@@ -169,6 +182,8 @@ export const createLostItem = async (
             location,
             date,
             description,
+            distinguishingFeatures: distinguishingFeatures?.trim() || undefined,
+            contactPhone: contactPhone?.trim() || undefined,
             image: imageUrl,
             imagePublicId: publicId,
             reportedBy: userId,
@@ -250,11 +265,18 @@ export const getLostItems = async (
         }
 
         if (category && typeof category === "string") {
-            filter.category = category.trim().toLowerCase();
+            const escapedCat = category.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            filter.category = { $regex: `^${escapedCat}$`, $options: "i" };
         }
 
         if (search && typeof search === "string" && search.trim()) {
-            filter.$text = { $search: search.trim() };
+            const escapedSearch = search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+            filter.$or = [
+                { name: { $regex: escapedSearch, $options: "i" } },
+                { description: { $regex: escapedSearch, $options: "i" } },
+                { brand: { $regex: escapedSearch, $options: "i" } },
+                { location: { $regex: escapedSearch, $options: "i" } },
+            ];
         }
 
         if (location && typeof location === "string") {
@@ -269,6 +291,7 @@ export const getLostItems = async (
         const totalItems = await LostItem.countDocuments(filter);
 
         const items = await LostItem.find(filter)
+            .select("-distinguishingFeatures -contactPhone -imagePublicId")
             .populate("reportedBy", "fullName email studentId")
             .sort({ createdAt: -1 })
             .skip((pageNumber - 1) * limitNumber)
@@ -311,7 +334,9 @@ export const getLostItemById = async (
         const item = await LostItem.findOne({
             _id: id,
             approvalStatus: "approved",
-        }).populate("reportedBy", "fullName email studentId");
+        })
+            .select("-distinguishingFeatures -contactPhone -imagePublicId")
+            .populate("reportedBy", "fullName email studentId");
 
         if (!item) {
             res.status(404).json({
@@ -605,7 +630,7 @@ export const getAllLostItemReports = async (
             return;
         }
 
-        const { approvalStatus, page = "1", limit = "20" } = req.query;
+        const { approvalStatus, page = "1", limit = "50" } = req.query;
 
         const filter: Record<string, any> = {};
 
@@ -618,17 +643,21 @@ export const getAllLostItemReports = async (
                 return;
             }
 
-            filter.approvalStatus = approvalStatus;
+            if (approvalStatus === "returned") {
+                filter.status = "returned";
+            } else {
+                filter.approvalStatus = approvalStatus;
+            }
         }
 
         const pageNumber = Math.max(1, Number(page) || 1);
-        const limitNumber = Math.min(50, Math.max(1, Number(limit) || 20));
+        const limitNumber = Math.min(50, Math.max(1, Number(limit) || 50));
 
         const totalItems = await LostItem.countDocuments(filter);
 
         const reports = await LostItem.find(filter)
             .populate("reportedBy", "fullName email studentId")
-            .populate("reviewedBy", "name email")
+            .populate("reviewedBy", "fullName email")
             .sort({ createdAt: -1 })
             .skip((pageNumber - 1) * limitNumber)
             .limit(limitNumber);
@@ -707,7 +736,8 @@ export const approveLostItem = async (
                 item.reportedBy,
                 "Lost Item Report Approved",
                 `Your lost item report for "${item.name}" has been approved and is now publicly visible.`,
-                item._id
+                item._id,
+                "LOST_ITEM_APPROVED"
             );
         } catch (error) {
             console.error("Owner notification error:", error);
@@ -792,7 +822,8 @@ export const rejectLostItem = async (
                 item.reportedBy,
                 "Lost Item Report Rejected",
                 `Your report for "${item.name}" was rejected. Reason: ${reason.trim()}`,
-                item._id
+                item._id,
+                "LOST_ITEM_REJECTED"
             );
         } catch (error) {
             console.error("Owner notification error:", error);
@@ -821,7 +852,7 @@ export const confirmLostItemReturn = async (
     try {
         const adminId = getUserId(req);
         const { id } = req.params;
-        const { returnedTo, returnNotes } = req.body;
+        const { returnedTo: rawReturnedTo, returnNotes } = req.body || {};
 
         if (!isAdmin(req) || !adminId) {
             res.status(403).json({
@@ -851,16 +882,18 @@ export const confirmLostItemReturn = async (
 
         if (
             item.approvalStatus !== "approved" ||
-            item.status !== "match_found"
+            item.status === "returned"
         ) {
             res.status(400).json({
                 success: false,
-                message: "Only approved matched items can be marked as returned",
+                message: "Only approved active lost items can be marked as returned",
             });
             return;
         }
 
-        if (!returnedTo || !mongoose.Types.ObjectId.isValid(returnedTo)) {
+        const returnedTo = rawReturnedTo || item.reportedBy.toString();
+
+        if (!mongoose.Types.ObjectId.isValid(returnedTo)) {
             res.status(400).json({
                 success: false,
                 message: "A valid receiving user ID is required",
@@ -890,7 +923,8 @@ export const confirmLostItemReturn = async (
                 item.reportedBy,
                 "Lost Item Returned",
                 `Your item "${item.name}" has been marked as successfully returned.`,
-                item._id
+                item._id,
+                "ITEM_RETURNED"
             );
         } catch (error) {
             console.error("Return notification error:", error);

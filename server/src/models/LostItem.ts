@@ -19,6 +19,8 @@ export interface ILostItem extends Document {
     location: string;
     date: Date;
     description: string;
+    distinguishingFeatures?: string;
+    contactPhone?: string;
 
     image: string;
     imagePublicId: string;
@@ -56,7 +58,6 @@ const lostItemSchema = new Schema<ILostItem>(
             type: String,
             required: [true, "Item category is required"],
             trim: true,
-            lowercase: true,
         },
 
         brand: {
@@ -89,6 +90,18 @@ const lostItemSchema = new Schema<ILostItem>(
             trim: true,
             minlength: 5,
             maxlength: 1000,
+        },
+
+        distinguishingFeatures: {
+            type: String,
+            trim: true,
+            maxlength: 1000,
+        },
+
+        contactPhone: {
+            type: String,
+            trim: true,
+            maxlength: 40,
         },
 
         image: {

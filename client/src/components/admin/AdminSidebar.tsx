@@ -1,5 +1,7 @@
 import { NavLink, useNavigate } from "react-router-dom";
-import { useEffect } from "react";
+import { logoutUser } from "../../services/authService";
+import LogoutConfirmModal from "../common/LogoutConfirmModal";
+import { useEffect, useState } from "react";
 import {
     LayoutDashboard,
     Users,
@@ -37,6 +39,7 @@ export default function AdminSidebar({
     onClose,
 }: AdminSidebarProps) {
     const navigate = useNavigate();
+    const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
 
     // Lock body scroll when menu is active
     useEffect(() => {
@@ -60,14 +63,13 @@ export default function AdminSidebar({
     }, [open, onClose]);
 
     const handleLogout = () => {
-        sessionStorage.removeItem("token");
-        sessionStorage.removeItem("findback_token");
-        sessionStorage.removeItem("user");
-        sessionStorage.removeItem("findback_user");
-        localStorage.removeItem("token");
-        localStorage.removeItem("findback_token");
-        localStorage.removeItem("user");
-        localStorage.removeItem("findback_user");
+        onClose();
+        setShowLogoutConfirm(true);
+    };
+
+    const confirmLogout = () => {
+        setShowLogoutConfirm(false);
+        logoutUser();
         navigate("/login");
     };
 
@@ -182,6 +184,13 @@ export default function AdminSidebar({
                     </button>
                 </div>
             </div>
+            <LogoutConfirmModal
+                isOpen={showLogoutConfirm}
+                onClose={() => setShowLogoutConfirm(false)}
+                onConfirm={confirmLogout}
+                title="Sign out of Admin Center?"
+                description="You are about to end your FindBack administrator session. You can sign back in anytime."
+            />
         </>
     );
 }

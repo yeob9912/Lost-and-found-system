@@ -1,15 +1,16 @@
-import React, { useState, useEffect, useRef } from "react";
-import { Bell, Check, Trash2 } from "lucide-react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
+import { Bell, Check, Trash2, RefreshCw } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import {
+    fetchMyNotifications,
     getNotifications,
-    getUnreadNotificationsCount,
     markNotificationAsRead,
     markAllNotificationsAsRead,
     deleteNotification,
     clearAllNotifications,
     AppNotification,
 } from "../../services/notificationService";
+import { getToken } from "../../services/authService";
 
 interface NotificationDropdownProps {
     role?: "student" | "admin";
@@ -28,32 +29,65 @@ export default function NotificationDropdown({
     const dropdownRef = useRef<HTMLDivElement>(null);
 
     const [isOpen, setIsOpen] = useState(false);
-    const [notifications, setNotifications] = useState<AppNotification[]>([]);
-    const [unreadCount, setUnreadCount] = useState(0);
+    const [loading, setLoading] = useState(false);
+    const [notifications, setNotifications] = useState<AppNotification[]>(() => getNotifications(role));
+    const [unreadCount, setUnreadCount] = useState(() =>
+        getNotifications(role).filter((n) => !n.isRead).length
+    );
 
-    const loadNotifications = () => {
-        const list = getNotifications(role);
+    const syncFromBackend = useCallback(async (showSpinner = false) => {
+        if (!getToken()) {
+            setNotifications([]);
+            setUnreadCount(0);
+            return;
+        }
+        if (showSpinner) setLoading(true);
+        const list = await fetchMyNotifications(role);
         setNotifications(list);
-        setUnreadCount(getUnreadNotificationsCount(role));
-    };
-
-    useEffect(() => {
-        loadNotifications();
-
-        const handleUpdate = () => {
-            loadNotifications();
-        };
-
-        window.addEventListener("notifications_updated", handleUpdate);
-        window.addEventListener("storage", handleUpdate);
-
-        return () => {
-            window.removeEventListener("notifications_updated", handleUpdate);
-            window.removeEventListener("storage", handleUpdate);
-        };
+        setUnreadCount(list.filter((n) => !n.isRead).length);
+        if (showSpinner) setLoading(false);
     }, [role]);
 
-    // Close on outside click
+    useEffect(() => {
+        syncFromBackend();
+
+        const handleCacheUpdate = (e: Event) => {
+            const custom = e as CustomEvent<{ role?: string }>;
+            if (custom.detail?.role && custom.detail.role !== role) return;
+            const list = getNotifications(role);
+            setNotifications(list);
+            setUnreadCount(list.filter((n) => !n.isRead).length);
+        };
+
+        const handleAuthChange = () => {
+            syncFromBackend();
+        };
+
+        const handleOpenTrigger = () => {
+            setIsOpen(true);
+            syncFromBackend(true);
+        };
+
+        // Poll every 20 seconds when visible so new approvals/reports appear live
+        const interval = window.setInterval(() => {
+            if (!document.hidden && getToken()) {
+                syncFromBackend();
+            }
+        }, 20000);
+
+        window.addEventListener("notifications_updated", handleCacheUpdate);
+        window.addEventListener("auth_state_changed", handleAuthChange);
+        window.addEventListener("open_notifications_dropdown", handleOpenTrigger);
+
+        return () => {
+            window.clearInterval(interval);
+            window.removeEventListener("notifications_updated", handleCacheUpdate);
+            window.removeEventListener("auth_state_changed", handleAuthChange);
+            window.removeEventListener("open_notifications_dropdown", handleOpenTrigger);
+        };
+    }, [role, syncFromBackend]);
+
+    // Close on outside click or Escape
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
             if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
@@ -75,37 +109,45 @@ export default function NotificationDropdown({
         };
     }, []);
 
-    const handleMarkAsRead = (e: React.MouseEvent, id: number) => {
+    const handleToggleOpen = () => {
+        const nextOpen = !isOpen;
+        setIsOpen(nextOpen);
+        if (nextOpen) {
+            syncFromBackend(notifications.length === 0);
+        }
+    };
+
+    const handleMarkAsRead = async (e: React.MouseEvent, id: string) => {
         e.stopPropagation();
-        const updated = markNotificationAsRead(id, role);
+        const updated = await markNotificationAsRead(id, role);
         setNotifications(updated);
         setUnreadCount(updated.filter((n) => !n.isRead).length);
     };
 
-    const handleMarkAllAsRead = (e: React.MouseEvent) => {
+    const handleMarkAllAsRead = async (e: React.MouseEvent) => {
         e.stopPropagation();
-        const updated = markAllNotificationsAsRead(role);
+        const updated = await markAllNotificationsAsRead(role);
         setNotifications(updated);
         setUnreadCount(0);
     };
 
-    const handleDelete = (e: React.MouseEvent, id: number) => {
+    const handleDelete = async (e: React.MouseEvent, id: string) => {
         e.stopPropagation();
-        const updated = deleteNotification(id, role);
+        const updated = await deleteNotification(id, role);
         setNotifications(updated);
         setUnreadCount(updated.filter((n) => !n.isRead).length);
     };
 
-    const handleClearAll = (e: React.MouseEvent) => {
+    const handleClearAll = async (e: React.MouseEvent) => {
         e.stopPropagation();
-        const updated = clearAllNotifications(role);
+        const updated = await clearAllNotifications(role);
         setNotifications(updated);
         setUnreadCount(0);
     };
 
-    const handleItemClick = (notif: AppNotification) => {
+    const handleItemClick = async (notif: AppNotification) => {
         if (!notif.isRead) {
-            markNotificationAsRead(notif.id, role);
+            await markNotificationAsRead(notif.id, role);
         }
         setIsOpen(false);
         if (notif.link) {
@@ -120,7 +162,7 @@ export default function NotificationDropdown({
             {/* Bell Trigger Button */}
             <button
                 type="button"
-                onClick={() => setIsOpen((prev) => !prev)}
+                onClick={handleToggleOpen}
                 aria-label="Open notifications"
                 aria-expanded={isOpen}
                 className={
@@ -160,20 +202,37 @@ export default function NotificationDropdown({
                                 </span>
                             )}
                         </div>
-                        {unreadCount > 0 && (
+                        <div className="flex items-center gap-2">
                             <button
                                 type="button"
-                                onClick={handleMarkAllAsRead}
-                                className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition hover:underline cursor-pointer"
+                                onClick={(e) => {
+                                    e.stopPropagation();
+                                    syncFromBackend(true);
+                                }}
+                                title="Refresh notifications"
+                                className="rounded-lg p-1 text-gray-400 hover:bg-gray-100 dark:hover:bg-[#2A2D35] hover:text-emerald-600 dark:hover:text-emerald-400 transition cursor-pointer"
                             >
-                                Mark all as read
+                                <RefreshCw size={14} className={loading ? "animate-spin" : ""} />
                             </button>
-                        )}
+                            {unreadCount > 0 && (
+                                <button
+                                    type="button"
+                                    onClick={handleMarkAllAsRead}
+                                    className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition hover:underline cursor-pointer"
+                                >
+                                    Mark all as read
+                                </button>
+                            )}
+                        </div>
                     </div>
 
                     {/* Scrollable Items List */}
                     <div className="flex-1 overflow-y-auto divide-y divide-gray-100 dark:divide-[#2A2D35] min-h-0">
-                        {notifications.length === 0 ? (
+                        {loading && notifications.length === 0 ? (
+                            <div className="py-12 text-center text-sm text-gray-400 dark:text-[#6B7280]">
+                                Loading notifications...
+                            </div>
+                        ) : notifications.length === 0 ? (
                             <div className="py-12 text-center text-sm text-gray-400 dark:text-[#6B7280]">
                                 <Bell className="mx-auto h-8 w-8 text-gray-300 dark:text-[#3B3E48] mb-2 stroke-[1.5]" />
                                 <p className="font-medium text-gray-600 dark:text-[#9CA3AF]">No notifications</p>
@@ -257,4 +316,3 @@ export default function NotificationDropdown({
         </div>
     );
 }
-

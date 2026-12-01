@@ -1,200 +1,227 @@
+import { getCurrentUser, getToken } from "./authService";
+
 export type NotificationType = "Claim" | "Report" | "Item" | "System";
 
 export interface AppNotification {
-    id: number;
+    id: string;
     title: string;
     message: string;
     type: NotificationType;
+    rawType?: string;
     date: string;
     time: string;
     isRead: boolean;
     link: string;
 }
 
-const defaultStudentNotifications: AppNotification[] = [
-    {
-        id: 1,
-        title: "Claim Approved",
-        message: "Your claim for the lost laptop has been approved. You can now check the claim details.",
-        type: "Claim",
-        date: "Nov 04, 2026",
-        time: "09:30 AM",
-        isRead: false,
-        link: "/student/my-claims",
-    },
-    {
-        id: 2,
-        title: "Report Reviewed",
-        message: "Your lost phone report has been reviewed by the administrator.",
-        type: "Report",
-        date: "Nov 03, 2026",
-        time: "02:15 PM",
-        isRead: false,
-        link: "/student/my-reports",
-    },
-    {
-        id: 3,
-        title: "New Found Item",
-        message: "A new found item has been reported. Check whether it belongs to you.",
-        type: "Item",
-        date: "Nov 02, 2026",
-        time: "11:20 AM",
-        isRead: true,
-        link: "/found-items",
-    },
-    {
-        id: 4,
-        title: "Claim Rejected",
-        message: "Your claim for the student ID card was rejected. Check your claim for more information.",
-        type: "Claim",
-        date: "Nov 01, 2026",
-        time: "10:45 AM",
-        isRead: true,
-        link: "/student/my-claims",
-    },
-    {
-        id: 5,
-        title: "Welcome to FindBack",
-        message: "Welcome to FindBack! You can now report lost items and help others find their belongings.",
-        type: "System",
-        date: "Oct 30, 2026",
-        time: "08:00 AM",
-        isRead: true,
-        link: "/",
-    },
-];
+const API_URL =
+    (import.meta as unknown as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
+    "http://localhost:5000/api";
 
-const defaultAdminNotifications: AppNotification[] = [
-    {
-        id: 101,
-        title: "New Ownership Claim",
-        message: "A student submitted a new claim for 'HP Pavilion Laptop'. Requires administrator review.",
-        type: "Claim",
-        date: "Nov 11, 2026",
-        time: "10:15 AM",
-        isRead: false,
-        link: "/admin/claims",
-    },
-    {
-        id: 102,
-        title: "Lost Item Report Submitted",
-        message: "New lost report 'TI-84 Plus Calculator' submitted and is pending verification.",
-        type: "Report",
-        date: "Nov 11, 2026",
-        time: "08:45 AM",
-        isRead: false,
-        link: "/admin/lost-items",
-    },
-    {
-        id: 103,
-        title: "Found Belonging Turned In",
-        message: "A found item 'Brown Leather Wallet' turned in at Science Building Central Office.",
-        type: "Item",
-        date: "Nov 10, 2026",
-        time: "03:30 PM",
-        isRead: false,
-        link: "/admin/found-items",
-    },
-    {
-        id: 104,
-        title: "Abuse Investigation Required",
-        message: "A false claim was flagged on 'AirPods Pro 2nd Gen'. Immediate moderation requested.",
-        type: "System",
-        date: "Nov 09, 2026",
-        time: "01:20 PM",
-        isRead: true,
-        link: "/admin/abuse-reports",
-    },
-    {
-        id: 105,
-        title: "User Role Assignment",
-        message: "User account 'Daniel Bekele' was promoted to Administrator privilege level.",
-        type: "System",
-        date: "Nov 08, 2026",
-        time: "11:00 AM",
-        isRead: true,
-        link: "/admin/users",
-    },
-];
-
-const getStorageKey = (role: "student" | "admin" = "student"): string => {
-    return role === "admin" ? "findback_admin_notifications" : "findback_notifications";
+const cacheByRole: Record<"student" | "admin", AppNotification[]> = {
+    student: [],
+    admin: [],
 };
 
-const getDefaultList = (role: "student" | "admin" = "student"): AppNotification[] => {
-    return role === "admin" ? defaultAdminNotifications : defaultStudentNotifications;
+const emitUpdate = (role: "student" | "admin") => {
+    window.dispatchEvent(new CustomEvent("notifications_updated", { detail: { role } }));
 };
 
-export const getNotifications = (role: "student" | "admin" = "student"): AppNotification[] => {
-    const key = getStorageKey(role);
-    const defaults = getDefaultList(role);
-    try {
-        const saved = localStorage.getItem(key);
-        if (saved) {
-            return JSON.parse(saved);
-        }
-    } catch {
-        // Fallback on storage errors
+const mapNotificationCategory = (rawType?: string): NotificationType => {
+    const t = (rawType || "").toUpperCase();
+    if (t.includes("CLAIM") || t.includes("VERIFICATION")) return "Claim";
+    if (t.includes("FOUND_ITEM")) return "Item";
+    if (t.includes("LOST_ITEM")) return "Report";
+    return "System";
+};
+
+const resolveNotificationLink = (
+    rawType: string | undefined,
+    relatedEntityType: string | undefined,
+    role: "student" | "admin"
+): string => {
+    const t = (rawType || "").toUpperCase();
+    const entity = (relatedEntityType || "").toLowerCase();
+
+    if (role === "admin") {
+        if (t.includes("LOST") || entity === "lostitem") return "/admin/lost-items";
+        if (t.includes("FOUND_ITEM") || entity === "founditem") return "/admin/found-items";
+        if (t.includes("CLAIM") || t.includes("VERIFICATION") || entity === "claim") return "/admin/claims";
+        if (t.includes("USER") || entity === "user") return "/admin/users";
+        return "/admin";
     }
-    try {
-        localStorage.setItem(key, JSON.stringify(defaults));
-    } catch {}
-    return defaults;
+
+    if (t.includes("CLAIM") || t.includes("VERIFICATION") || entity === "claim") {
+        return "/my-claims";
+    }
+    if (t.includes("LOST") || t.includes("FOUND") || entity === "lostitem" || entity === "founditem") {
+        return "/my-reports";
+    }
+    return "/";
+};
+
+const normalizeNotification = (raw: any, role: "student" | "admin"): AppNotification => {
+    const createdAt = raw?.createdAt ? new Date(raw.createdAt) : new Date();
+    const validDate = !Number.isNaN(createdAt.getTime()) ? createdAt : new Date();
+
+    return {
+        id: String(raw._id || raw.id),
+        title: raw.title || "Notification",
+        message: raw.message || "",
+        type: mapNotificationCategory(raw.type),
+        rawType: raw.type,
+        date: validDate.toLocaleDateString("en-US", {
+            month: "short",
+            day: "2-digit",
+            year: "numeric",
+        }),
+        time: validDate.toLocaleTimeString([], {
+            hour: "2-digit",
+            minute: "2-digit",
+        }),
+        isRead: Boolean(raw.isRead ?? raw.read ?? false),
+        link: resolveNotificationLink(raw.type, raw.relatedEntityType, role),
+    };
+};
+
+// Synchronous cache readers
+export const getNotifications = (role: "student" | "admin" = "student"): AppNotification[] => {
+    if (!getToken() || !getCurrentUser()) return [];
+    return cacheByRole[role] || [];
 };
 
 export const getUnreadNotificationsCount = (role: "student" | "admin" = "student"): number => {
-    const list = getNotifications(role);
-    return list.filter((n) => !n.isRead).length;
+    return getNotifications(role).filter((n) => !n.isRead).length;
 };
 
-export const markNotificationAsRead = (
-    id: number,
+// Live API: fetch user notifications from MongoDB
+export const fetchMyNotifications = async (
     role: "student" | "admin" = "student"
-): AppNotification[] => {
-    const key = getStorageKey(role);
-    const list = getNotifications(role).map((n) =>
+): Promise<AppNotification[]> => {
+    const token = getToken();
+    const currentUser = getCurrentUser();
+    if (!token || !currentUser) {
+        cacheByRole[role] = [];
+        emitUpdate(role);
+        return [];
+    }
+
+    try {
+        const res = await fetch(`${API_URL}/notifications`, {
+            headers: {
+                Authorization: `Bearer ${token}`,
+            },
+        });
+        if (!res.ok) {
+            return cacheByRole[role];
+        }
+        const data = await res.json();
+        const rawList = Array.isArray(data.notifications)
+            ? data.notifications
+            : Array.isArray(data.data)
+              ? data.data
+              : [];
+        const normalized = rawList.map((item: any) => normalizeNotification(item, role));
+        cacheByRole[role] = normalized;
+        emitUpdate(role);
+        return normalized;
+    } catch {
+        return cacheByRole[role];
+    }
+};
+
+// Mark a single notification as read in DB
+export const markNotificationAsRead = async (
+    id: string,
+    role: "student" | "admin" = "student"
+): Promise<AppNotification[]> => {
+    const token = getToken();
+    cacheByRole[role] = cacheByRole[role].map((n) =>
         n.id === id ? { ...n, isRead: true } : n
     );
-    try {
-        localStorage.setItem(key, JSON.stringify(list));
-        window.dispatchEvent(new CustomEvent("notifications_updated", { detail: { role } }));
-    } catch {}
-    return list;
+    emitUpdate(role);
+
+    if (token) {
+        try {
+            await fetch(`${API_URL}/notifications/${id}/read`, {
+                method: "PATCH",
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                },
+            });
+        } catch {
+            // Keep optimistic update on transient network error
+        }
+    }
+    return cacheByRole[role];
 };
 
-export const markAllNotificationsAsRead = (
+// Mark all notifications as read in DB
+export const markAllNotificationsAsRead = async (
     role: "student" | "admin" = "student"
-): AppNotification[] => {
-    const key = getStorageKey(role);
-    const list = getNotifications(role).map((n) => ({ ...n, isRead: true }));
-    try {
-        localStorage.setItem(key, JSON.stringify(list));
-        window.dispatchEvent(new CustomEvent("notifications_updated", { detail: { role } }));
-    } catch {}
-    return list;
+): Promise<AppNotification[]> => {
+    const token = getToken();
+    cacheByRole[role] = cacheByRole[role].map((n) => ({ ...n, isRead: true }));
+    emitUpdate(role);
+
+    if (token) {
+        try {
+            await fetch(`${API_URL}/notifications/read-all`, {
+                method: "PATCH",
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                },
+            });
+        } catch {
+            // Keep optimistic update
+        }
+    }
+    return cacheByRole[role];
 };
 
-export const deleteNotification = (
-    id: number,
+// Delete one notification in DB
+export const deleteNotification = async (
+    id: string,
     role: "student" | "admin" = "student"
-): AppNotification[] => {
-    const key = getStorageKey(role);
-    const list = getNotifications(role).filter((n) => n.id !== id);
-    try {
-        localStorage.setItem(key, JSON.stringify(list));
-        window.dispatchEvent(new CustomEvent("notifications_updated", { detail: { role } }));
-    } catch {}
-    return list;
+): Promise<AppNotification[]> => {
+    const token = getToken();
+    cacheByRole[role] = cacheByRole[role].filter((n) => n.id !== id);
+    emitUpdate(role);
+
+    if (token) {
+        try {
+            await fetch(`${API_URL}/notifications/${id}`, {
+                method: "DELETE",
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                },
+            });
+        } catch {
+            // Keep optimistic update
+        }
+    }
+    return cacheByRole[role];
 };
 
-export const clearAllNotifications = (
+// Delete all notifications in DB
+export const clearAllNotifications = async (
     role: "student" | "admin" = "student"
-): AppNotification[] => {
-    const key = getStorageKey(role);
-    const list: AppNotification[] = [];
-    try {
-        localStorage.setItem(key, JSON.stringify(list));
-        window.dispatchEvent(new CustomEvent("notifications_updated", { detail: { role } }));
-    } catch {}
-    return list;
+): Promise<AppNotification[]> => {
+    const token = getToken();
+    cacheByRole[role] = [];
+    emitUpdate(role);
+
+    if (token) {
+        try {
+            await fetch(`${API_URL}/notifications`, {
+                method: "DELETE",
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                },
+            });
+        } catch {
+            // Keep optimistic update
+        }
+    }
+    return cacheByRole[role];
 };

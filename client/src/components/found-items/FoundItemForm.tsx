@@ -23,6 +23,8 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { getCurrentUser, getToken } from '../../services/authService';
+import { createFoundItem } from '../../services/foundItemService';
+import AuthRequiredModal from '../common/AuthRequiredModal';
 
 const CATEGORIES = [
   'Electronics',
@@ -92,6 +94,7 @@ export default function FoundItemForm({ onSuccess, onCancel, isModal = false }: 
   const [errorMessage, setErrorMessage] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const [createdItem, setCreatedItem] = useState<any>(null);
+  const [showAuthModal, setShowAuthModal] = useState(false);
 
   const handleInputChange = (
     e: ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>
@@ -169,6 +172,12 @@ export default function FoundItemForm({ onSuccess, onCancel, isModal = false }: 
       return;
     }
 
+    if (!token || !currentUser) {
+      setShowAuthModal(true);
+      setErrorMessage('Please log in or sign up with your ASTU student account before submitting a found item report.');
+      return;
+    }
+
     setLoading(true);
 
     try {
@@ -177,27 +186,40 @@ export default function FoundItemForm({ onSuccess, onCancel, isModal = false }: 
           ? formData.customLocation.trim()
           : formData.location;
 
-      const finalizedItem = {
-        id: Date.now(),
+      const responseData = await createFoundItem({
         name: formData.name.trim(),
         category: formData.category,
-        brand: formData.brand.trim() || 'Unknown',
-        color: formData.color.trim() || 'Unspecified',
-        location: resolvedLocation,
+        brand: formData.brand.trim() || undefined,
+        color: formData.color.trim() || undefined,
+        foundLocation: resolvedLocation,
         storageLocation: formData.storageLocation,
-        date: formData.date,
+        foundDate: formData.date,
         description: formData.description.trim(),
+        privateDetails: formData.privateDetails.trim() || undefined,
+        finderContact: formData.finderContact.trim() || undefined,
+        image: imageFile || undefined,
+      });
+
+      const finalizedItem = {
+        id: responseData?._id || Date.now(),
+        name: responseData?.name || formData.name.trim(),
+        category: responseData?.category || formData.category,
+        brand: responseData?.brand || formData.brand.trim() || 'Unknown',
+        color: responseData?.color || formData.color.trim() || 'Unspecified',
+        location: responseData?.foundLocation || resolvedLocation,
+        storageLocation: responseData?.storageLocation || formData.storageLocation,
+        date: responseData?.foundDate ? String(responseData.foundDate).split('T')[0] : formData.date,
+        description: responseData?.description || formData.description.trim(),
         privateDetails: formData.privateDetails.trim(),
         image:
+          responseData?.image ||
           imagePreview ||
           'https://images.unsplash.com/photo-1546435770-a3e426bf472b?auto=format&fit=crop&w=800&q=85',
         status: 'Found',
+        approvalStatus: responseData?.approvalStatus || 'pending',
         reportedBy: currentUser?.fullName || 'ASTU Good Samaritan',
         finderContact: formData.finderContact.trim(),
       };
-
-      // Simulating network delay for smooth UX
-      await new Promise((resolve) => setTimeout(resolve, 600));
 
       setCreatedItem(finalizedItem);
       setSubmitted(true);
@@ -228,7 +250,7 @@ export default function FoundItemForm({ onSuccess, onCancel, isModal = false }: 
           </div>
 
           <div className="mt-5 inline-flex items-center gap-1.5 rounded-full border border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/60 px-3.5 py-1 text-xs font-bold text-emerald-800 dark:text-emerald-400">
-            <Sparkles size={14} /> Registered in ASTU Found Custody
+            <Sparkles size={14} /> Submitted for Admin Verification
           </div>
 
           <h2 className="mt-3 text-2xl sm:text-3xl font-black text-gray-900 dark:text-white tracking-tight">
@@ -240,7 +262,7 @@ export default function FoundItemForm({ onSuccess, onCancel, isModal = false }: 
             <strong className="text-gray-900 dark:text-white font-bold">
               {createdItem?.name || formData.name}
             </strong>{' '}
-            is now visible in the registry. The rightful owner can now identify and file a claim.
+            has been submitted for admin review. Once approved, it will appear on the public Found Items registry so the owner can claim it.
           </p>
 
           <div className="mt-6 rounded-2xl bg-gradient-to-br from-emerald-50/70 to-teal-50/40 dark:from-[#1E2028] dark:to-[#181A20] p-4.5 text-xs text-emerald-950 dark:text-emerald-200 border border-emerald-100 dark:border-[#2A2D35] text-left space-y-2">
@@ -724,6 +746,11 @@ export default function FoundItemForm({ onSuccess, onCancel, isModal = false }: 
           </div>
         </form>
       </div>
+      <AuthRequiredModal
+        isOpen={showAuthModal}
+        onClose={() => setShowAuthModal(false)}
+        actionLabel="report a found item"
+      />
     </div>
   );
 }

@@ -84,6 +84,7 @@ export const setUserProfileImage = (
     localStorage.setItem("user", JSON.stringify(updatedUser));
 
     window.dispatchEvent(new Event("profile_image_updated"));
+    window.dispatchEvent(new Event("auth_state_changed"));
 };
 
 const saveAuthentication = (data: AuthResponse) => {
@@ -108,6 +109,7 @@ const saveAuthentication = (data: AuthResponse) => {
     }
 
     window.dispatchEvent(new Event("profile_image_updated"));
+    window.dispatchEvent(new Event("auth_state_changed"));
 };
 
 export const registerUser = async (
@@ -164,6 +166,11 @@ export const getToken = (): string | null => {
 };
 
 export const getCurrentUser = (): AuthUser | null => {
+    const token = getToken();
+    if (!token) {
+        return null;
+    }
+
     const raw =
         sessionStorage.getItem("findback_user") ||
         sessionStorage.getItem("user") ||
@@ -189,5 +196,68 @@ export const logoutUser = (): void => {
     sessionStorage.removeItem("token");
     sessionStorage.removeItem("user");
     window.dispatchEvent(new Event("profile_image_updated"));
+    window.dispatchEvent(new Event("auth_state_changed"));
+};
+
+let activeVerifyPromise: Promise<AuthUser | null> | null = null;
+
+/**
+ * Verifies the current session against the backend database (/api/auth/me).
+ * If no valid token exists or the user no longer exists in the DB (401/403/404),
+ * clears all local auth storage and returns null so unverified users cannot
+ * use the system as logged-in users.
+ */
+export const verifySession = async (): Promise<AuthUser | null> => {
+    const token = getToken();
+    if (!token) {
+        if (
+            localStorage.getItem("findback_user") ||
+            localStorage.getItem("user") ||
+            sessionStorage.getItem("findback_user") ||
+            sessionStorage.getItem("user")
+        ) {
+            logoutUser();
+        }
+        return null;
+    }
+
+    if (activeVerifyPromise) {
+        return activeVerifyPromise;
+    }
+
+    activeVerifyPromise = (async () => {
+        try {
+            const res = await fetch(`${API_URL}/me`, {
+                headers: {
+                    Authorization: `Bearer ${token}`,
+                },
+            });
+
+            if (res.ok) {
+                const data = await res.json();
+                const liveUser = data?.user as AuthUser | undefined;
+                if (liveUser) {
+                    sessionStorage.setItem("findback_user", JSON.stringify(liveUser));
+                    sessionStorage.setItem("user", JSON.stringify(liveUser));
+                    localStorage.setItem("findback_user", JSON.stringify(liveUser));
+                    localStorage.setItem("user", JSON.stringify(liveUser));
+                    window.dispatchEvent(new Event("auth_state_changed"));
+                    return liveUser;
+                }
+            }
+
+            if (res.status === 401 || res.status === 403 || res.status === 404) {
+                logoutUser();
+            }
+            return null;
+        } catch {
+            // Backend unreachable: do not treat cached user as verified/logged-in
+            return null;
+        } finally {
+            activeVerifyPromise = null;
+        }
+    })();
+
+    return activeVerifyPromise;
 };
 

@@ -10,6 +10,12 @@ export default function Footer() {
   useEffect(() => {
     setUser(getCurrentUser());
   }, [location.pathname]);
+
+  useEffect(() => {
+    const handleAuthChange = () => setUser(getCurrentUser());
+    window.addEventListener('auth_state_changed', handleAuthChange);
+    return () => window.removeEventListener('auth_state_changed', handleAuthChange);
+  }, []);
   return (
     <footer className="border-t border-emerald-900/50 bg-emerald-950 text-white">
       {/* Main Content */}
@@ -85,12 +91,12 @@ export default function Footer() {
             </h4>
             <ul className="space-y-2 text-xs text-emerald-100/80 font-medium">
               <li>
-                <Link to="/report-item" className="transition hover:text-white hover:translate-x-1 inline-block">
+                <Link to="/lost-items" className="transition hover:text-white hover:translate-x-1 inline-block">
                   Report a Lost Item
                 </Link>
               </li>
               <li>
-                <Link to="/report-item" className="transition hover:text-white hover:translate-x-1 inline-block">
+                <Link to="/found-items" className="transition hover:text-white hover:translate-x-1 inline-block">
                   Report a Found Item
                 </Link>
               </li>

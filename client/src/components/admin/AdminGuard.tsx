@@ -1,94 +1,33 @@
 import React, { useEffect, useState } from "react";
 import { Navigate, useLocation } from "react-router-dom";
-import { getCurrentUser, getToken } from "../../services/authService";
+import { verifySession } from "../../services/authService";
 
 interface AdminGuardProps {
     children: React.ReactNode;
 }
 
-const API_BASE = "http://localhost:5000/api";
-
 export default function AdminGuard({ children }: AdminGuardProps) {
     const location = useLocation();
-    const localUser = getCurrentUser();
-    const isInitiallyAdmin = localUser?.role ? String(localUser.role).trim().toLowerCase() === "admin" : false;
 
-    const [checked, setChecked] = useState(isInitiallyAdmin);
-    const [authorized, setAuthorized] = useState(isInitiallyAdmin);
+    const [checked, setChecked] = useState(false);
+    const [authorized, setAuthorized] = useState(false);
 
     useEffect(() => {
         let isMounted = true;
 
         const verifyAdminStatus = async () => {
-            const token = getToken();
-            const currentLocalUser = getCurrentUser();
+            const liveUser = await verifySession();
+            if (!isMounted) return;
 
-            // Unauthenticated visitor -> immediately reject
-            if (!token && !currentLocalUser) {
-                if (isMounted) {
-                    setAuthorized(false);
-                    setChecked(true);
-                }
-                return;
-            }
-
-            try {
-                // Verify with backend against live database record
-                if (token) {
-                    const res = await fetch(`${API_BASE}/auth/me`, {
-                        headers: {
-                            Authorization: `Bearer ${token}`,
-                        },
-                    });
-
-                    if (res.ok) {
-                        const data = await res.json();
-                        const liveUser = data.user;
-
-                        if (liveUser) {
-                            const liveRole = String(liveUser.role || "").trim().toLowerCase();
-                            const isAdmin = liveRole === "admin";
-
-                            // Persist latest verified user and role to both storages
-                            sessionStorage.setItem("findback_user", JSON.stringify(liveUser));
-                            sessionStorage.setItem("user", JSON.stringify(liveUser));
-                            localStorage.setItem("findback_user", JSON.stringify(liveUser));
-                            localStorage.setItem("user", JSON.stringify(liveUser));
-
-                            if (isMounted) {
-                                setAuthorized(isAdmin);
-                                setChecked(true);
-                            }
-                            return;
-                        }
-                    }
-                }
-            } catch {
-                // If backend check has network issue, fallback to local cached role
-                if (currentLocalUser) {
-                    const isCachedAdmin = String(currentLocalUser.role || "").trim().toLowerCase() === "admin";
-                    if (isMounted) {
-                        setAuthorized(isCachedAdmin);
-                        setChecked(true);
-                    }
-                    return;
-                }
-            }
-
-            // Fallback: check cached user if token was valid
-            if (currentLocalUser && String(currentLocalUser.role || "").trim().toLowerCase() === "admin") {
-                if (isMounted) {
-                    setAuthorized(true);
-                    setChecked(true);
-                }
-                return;
-            }
-
-            // User is not an admin
-            if (isMounted) {
+            if (!liveUser) {
                 setAuthorized(false);
                 setChecked(true);
+                return;
             }
+
+            const liveRole = String(liveUser.role || "").trim().toLowerCase();
+            setAuthorized(liveRole === "admin");
+            setChecked(true);
         };
 
         verifyAdminStatus();

@@ -1,6 +1,7 @@
 import Navbar from '../../components/common/Navbar';
 import Footer from '../../components/common/Footer';
 import { formatDisplayDate } from '../../components/common/ItemDetails';
+import ItemDetailsModal, { type ModalItem } from '../../components/common/ItemDetailsModal';
 
 import { useState } from 'react';
 
@@ -8,29 +9,18 @@ import {
     Search,
     MapPin,
     ArrowRight,
-    FileText,
-    Crosshair,
     ShieldCheck,
     Handshake,
     Heart,
-    Shield,
     GraduationCap,
     CalendarDays,
-    Plus,
-    Tag,
-    Palette,
     Eye,
-    ChevronDown,
-    ChevronUp,
     ClipboardList,
-    Menu,
-    X,
 } from 'lucide-react';
 
 export default function Home() {
-    const [expandedItemId, setExpandedItemId] = useState(null);
+    const [selectedItem, setSelectedItem] = useState<ModalItem | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
-    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
     // Sample items.
     // Later, replace this array with data retrieved from your backend.
@@ -138,20 +128,6 @@ export default function Home() {
             default:
                 return 'bg-gray-100 text-gray-700';
         }
-    };
-
-    // Expand or collapse item details.
-    const toggleItemDetails = (itemId) => {
-        setExpandedItemId((currentId) =>
-            currentId === itemId ? null : itemId
-        );
-    };
-
-    // Redirect the student to authentication before submitting a claim.
-    const handleClaimRequest = (item) => {
-        const claimUrl = `/claims/new/${item.id}`;
-
-        window.location.href = `/login?redirect=${encodeURIComponent(claimUrl)}`;
     };
 
     return (
@@ -277,50 +253,58 @@ export default function Home() {
                                 Search Items
                             </a>
 
-                            <a
-                                href="/report-item"
-                                className="inline-flex items-center gap-3 rounded-full border border-emerald-900 dark:border-emerald-600 bg-white dark:bg-[#181A20] px-5 py-2.5 text-sm font-bold text-emerald-950 dark:text-emerald-300 transition duration-300 hover:-translate-y-0.5 hover:bg-emerald-50 dark:hover:bg-emerald-950/50 sm:px-6 sm:py-3"
-                            >
-                                <Plus className="h-4 w-4" />
-                                Report an Item
-                            </a>
-
                         </div>
 
                     </div>
 
-                    {/* Hero Image */}
-                    <div className="fb-fade-up fb-delay-2 relative">
+                    {/* Hero Image - Vertical Rectangle Modern Presentation */}
+                    <div className="fb-fade-up fb-delay-2 relative flex items-center justify-center lg:justify-end">
 
-                        <div className="absolute -left-12 -top-12 h-80 w-80 rounded-full bg-emerald-100/70 dark:bg-emerald-900/30 blur-3xl" />
+                        {/* Ambient Glows */}
+                        <div className="absolute -left-6 -top-6 h-72 w-72 rounded-full bg-emerald-300/25 dark:bg-emerald-600/20 blur-3xl pointer-events-none" />
+                        <div className="absolute -right-6 -bottom-6 h-72 w-72 rounded-full bg-teal-400/20 dark:bg-teal-500/15 blur-3xl pointer-events-none" />
 
-                        <div className="relative overflow-hidden rounded-l-[45%] rounded-r-2xl border-l-[12px] border-emerald-700 dark:border-emerald-600 shadow-xl">
+                        {/* Vertical Framed Card */}
+                        <div className="relative w-full max-w-[360px] sm:max-w-[390px] rounded-[28px] p-2.5 sm:p-3 bg-gradient-to-b from-white/90 via-white/50 to-white/80 dark:from-[#2A2D35]/80 dark:via-[#181A20]/60 dark:to-[#181A20]/90 backdrop-blur-xl border border-white/80 dark:border-white/10 shadow-[0_20px_60px_-15px_rgba(16,91,69,0.2)] dark:shadow-[0_25px_60px_-15px_rgba(0,0,0,0.7)] transition-transform duration-500 hover:-translate-y-1">
 
-                            <img
-                                src="/images/campus-gate.jpg"
-                                alt="ASTU University Campus Gate"
-                                className="h-[350px] w-full object-cover transition-transform duration-700 hover:scale-105 sm:h-[420px]"
-                            />
-
-                            <div className="absolute inset-0 bg-gradient-to-t from-emerald-950/20 dark:from-black/40 to-transparent" />
-
-                        </div>
-
-                        {/* Floating Message */}
-                        <div className="fb-float absolute bottom-5 left-5 flex items-center gap-3 rounded-2xl border border-white dark:border-[#2A2D35] bg-white/95 dark:bg-[#181A20]/95 p-4 shadow-xl backdrop-blur-md sm:bottom-8 sm:left-8">
-
-                            <div className="rounded-full bg-emerald-100 dark:bg-emerald-950/60 p-2 text-emerald-900 dark:text-emerald-300">
-                                <Heart className="h-4 w-4" />
+                            {/* Top Floating Badge */}
+                            <div className="absolute top-5 left-5 z-20 flex items-center gap-2 rounded-full bg-emerald-950/85 dark:bg-[#0D0E12]/90 px-3.5 py-1.5 text-xs font-semibold text-emerald-200 backdrop-blur-md border border-emerald-500/40 shadow-lg">
+                                <span className="relative flex h-2 w-2">
+                                    <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75"></span>
+                                    <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400"></span>
+                                </span>
+                                <span>ASTU Campus Gate</span>
                             </div>
 
-                            <div>
-                                <h3 className="text-sm font-bold text-gray-900 dark:text-white">
-                                    Help it find its owner.
-                                </h3>
+                            {/* Image Container with Vertical Aspect Ratio */}
+                            <div className="relative overflow-hidden rounded-[22px] aspect-[3/4] w-full bg-gray-900 group">
+                                <img
+                                    src="/images/campus-gate.jpg"
+                                    alt="ASTU University Campus Gate"
+                                    className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-105"
+                                />
 
-                                <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
-                                    Together, we help our community.
-                                </p>
+                                {/* Ambient Depth Gradient */}
+                                <div className="absolute inset-0 bg-gradient-to-t from-emerald-950/70 via-black/10 to-transparent pointer-events-none" />
+                            </div>
+
+                            {/* Floating Message Card */}
+                            <div className="fb-float absolute bottom-6 left-5 right-5 z-20 flex items-center gap-3 rounded-2xl border border-white/80 dark:border-[#2A2D35] bg-white/95 dark:bg-[#181A20]/95 p-3.5 shadow-xl backdrop-blur-xl">
+
+                                <div className="rounded-xl bg-emerald-100 dark:bg-emerald-950/70 p-2.5 text-emerald-900 dark:text-emerald-300 shadow-inner shrink-0">
+                                    <Heart className="h-4 w-4" />
+                                </div>
+
+                                <div className="min-w-0 flex-1">
+                                    <h3 className="text-sm font-bold text-gray-900 dark:text-white truncate">
+                                        Help it find its owner.
+                                    </h3>
+
+                                    <p className="mt-0.5 text-xs text-gray-500 dark:text-gray-400 truncate">
+                                        Together, we help our community.
+                                    </p>
+                                </div>
+
                             </div>
 
                         </div>
@@ -439,7 +423,8 @@ export default function Home() {
 
                             <article
                                 key={item.id}
-                                className={`fb-fade-up group overflow-hidden rounded-xl glass-card transition duration-300 hover:-translate-y-1 hover:shadow-2xl fb-delay-${index + 1}`}
+                                onClick={() => setSelectedItem(item)}
+                                className={`fb-fade-up group cursor-pointer overflow-hidden rounded-2xl glass-card border border-gray-200/70 dark:border-[#2A2D35] transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-2xl hover:border-emerald-500/40 dark:hover:border-emerald-500/40 active:scale-[0.98] active:translate-y-0 fb-delay-${index + 1}`}
                             >
 
                                 {/* Item Image */}
@@ -484,187 +469,18 @@ export default function Home() {
 
                                     {/* View Details Button */}
                                     <button
-                                        onClick={() => toggleItemDetails(item.id)}
-                                        aria-expanded={expandedItemId === item.id}
-                                        className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg border border-emerald-800/30 dark:border-[#2A2D35] bg-white dark:bg-[#181A20] px-3.5 py-2 text-xs font-semibold text-emerald-900 dark:text-emerald-400 transition duration-300 hover:bg-emerald-900 hover:text-white dark:hover:bg-emerald-700"
+                                        type="button"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            setSelectedItem(item);
+                                        }}
+                                        className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-800/30 dark:border-[#2A2D35] bg-white/90 dark:bg-[#181A20] px-3.5 py-2.5 text-xs font-semibold text-emerald-900 dark:text-emerald-400 transition-all duration-300 group-hover:bg-emerald-900 group-hover:text-white group-hover:border-emerald-900 dark:group-hover:bg-emerald-600 dark:group-hover:text-white dark:group-hover:border-emerald-600 active:scale-[0.98] cursor-pointer"
                                     >
                                         <Eye className="h-4 w-4" />
-
-                                        {expandedItemId === item.id
-                                            ? 'Hide Details'
-                                            : 'View Details'}
-
-                                        {expandedItemId === item.id ? (
-                                            <ChevronUp className="h-4 w-4" />
-                                        ) : (
-                                            <ChevronDown className="h-4 w-4" />
-                                        )}
-
+                                        View Details
                                     </button>
 
                                 </div>
-
-                                {/* ================= EXPANDABLE ITEM DETAILS ================= */}
-
-                                {expandedItemId === item.id && (
-
-                                    <div className="border-t border-gray-200 dark:border-[#2A2D35] bg-[#f7faf7] dark:bg-[#181A20] p-4">
-
-                                        <h4 className="mb-4 text-sm font-bold text-emerald-950 dark:text-emerald-400">
-                                            Item Information
-                                        </h4>
-
-                                        <div className="space-y-3 text-xs">
-
-                                            <div className="flex items-start gap-2">
-                                                <Tag className="mt-0.5 h-4 w-4 shrink-0 text-emerald-800 dark:text-emerald-400" />
-                                                <div>
-                                                    <p className="font-semibold text-gray-500 dark:text-gray-400">
-                                                        Item Name
-                                                    </p>
-                                                    <p className="mt-1 font-medium text-gray-900 dark:text-white">
-                                                        {item.name}
-                                                    </p>
-                                                </div>
-                                            </div>
-
-                                            <div className="flex items-start gap-2">
-                                                <ClipboardList className="mt-0.5 h-4 w-4 shrink-0 text-emerald-800 dark:text-emerald-400" />
-                                                <div>
-                                                    <p className="font-semibold text-gray-500 dark:text-gray-400">
-                                                        Item Category
-                                                    </p>
-                                                    <p className="mt-1 font-medium text-gray-900 dark:text-white">
-                                                        {item.category}
-                                                    </p>
-                                                </div>
-                                            </div>
-
-                                            <div className="flex items-start gap-2">
-                                                <Tag className="mt-0.5 h-4 w-4 shrink-0 text-emerald-800 dark:text-emerald-400" />
-                                                <div>
-                                                    <p className="font-semibold text-gray-500 dark:text-gray-400">
-                                                        Brand / Manufacturer
-                                                    </p>
-                                                    <p className="mt-1 font-medium text-gray-900 dark:text-white">
-                                                        {item.brand || 'Unknown'}
-                                                    </p>
-                                                </div>
-                                            </div>
-
-                                            <div className="flex items-start gap-2">
-                                                <Palette className="mt-0.5 h-4 w-4 shrink-0 text-emerald-800 dark:text-emerald-400" />
-                                                <div>
-                                                    <p className="font-semibold text-gray-500 dark:text-gray-400">
-                                                        Color
-                                                    </p>
-                                                    <p className="mt-1 font-medium text-gray-900 dark:text-white">
-                                                        {item.color || 'Unknown'}
-                                                    </p>
-                                                </div>
-                                            </div>
-
-                                            <div className="flex items-start gap-2">
-                                                <FileText className="mt-0.5 h-4 w-4 shrink-0 text-emerald-800 dark:text-emerald-400" />
-                                                <div>
-                                                    <p className="font-semibold text-gray-500 dark:text-gray-400">
-                                                        Description
-                                                    </p>
-                                                    <p className="mt-1 leading-relaxed text-gray-900 dark:text-white">
-                                                        {item.description}
-                                                    </p>
-                                                </div>
-                                            </div>
-
-                                            <div className="flex items-start gap-2">
-                                                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-emerald-800 dark:text-emerald-400" />
-                                                <div>
-                                                    <p className="font-semibold text-gray-500 dark:text-gray-400">
-                                                        Lost / Found Location
-                                                    </p>
-                                                    <p className="mt-1 font-medium text-gray-900 dark:text-white">
-                                                        {item.location}
-                                                    </p>
-                                                </div>
-                                            </div>
-
-                                            <div className="flex items-start gap-2">
-                                                <CalendarDays className="mt-0.5 h-4 w-4 shrink-0 text-emerald-800 dark:text-emerald-400" />
-                                                <div>
-                                                    <p className="font-semibold text-gray-500 dark:text-gray-400">
-                                                        Lost / Found Date
-                                                    </p>
-                                                    <p className="mt-1 font-medium text-gray-900 dark:text-white">
-                                                        {item.date}
-                                                    </p>
-                                                </div>
-                                            </div>
-
-                                            <div className="flex items-start gap-2">
-                                                <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-800 dark:text-emerald-400" />
-                                                <div>
-                                                    <p className="font-semibold text-gray-500 dark:text-gray-400">
-                                                        Item Status
-                                                    </p>
-
-                                                    <span
-                                                        className={`mt-1 inline-block rounded-full px-3 py-1 font-bold ${getStatusStyle(item.status)}`}
-                                                    >
-                                                        {item.status}
-                                                    </span>
-                                                </div>
-                                            </div>
-
-                                        </div>
-
-                                        {/* Privacy Notice */}
-                                        <div className="mt-4 rounded-lg border border-emerald-900/10 dark:border-[#2A2D35] bg-emerald-50 dark:bg-[#1E2028] p-3">
-
-                                            <div className="flex items-center gap-2 text-xs font-bold text-emerald-950 dark:text-emerald-300">
-                                                <Shield className="h-4 w-4" />
-                                                Private Identifying Information
-                                            </div>
-
-                                            <p className="mt-2 text-xs leading-relaxed text-gray-600 dark:text-gray-300">
-                                                Additional identifying information is kept private.
-                                                It is used during ownership verification and is only
-                                                available to authorized administrators.
-                                            </p>
-
-                                        </div>
-
-                                        {/* Claim Request: Found Items Only */}
-                                        {item.status === 'Found' && (
-
-                                            <button
-                                                onClick={() => handleClaimRequest(item)}
-                                                className="mt-4 flex w-full items-center justify-center gap-2 rounded-lg bg-emerald-900 dark:bg-emerald-700 hover:dark:bg-emerald-600 px-4 py-2.5 text-xs font-semibold text-white shadow-sm transition duration-300 hover:bg-emerald-950 hover:shadow-md"
-                                            >
-                                                <Handshake className="h-4 w-4" />
-                                                Send Claim Request
-                                            </button>
-
-                                        )}
-
-                                        {/* Lost Item Message */}
-                                        {item.status === 'Lost' && (
-                                            <p className="mt-4 rounded-lg bg-red-50 dark:bg-red-950/40 border border-transparent dark:border-red-900/30 p-3 text-xs leading-relaxed text-red-700 dark:text-red-300">
-                                                This item has been reported as lost. You can check
-                                                the found items section for possible matches.
-                                            </p>
-                                        )}
-
-                                        {/* Claimed Item Message */}
-                                        {item.status === 'Claimed' && (
-                                            <p className="mt-4 rounded-lg bg-amber-50 dark:bg-amber-950/40 border border-transparent dark:border-amber-900/30 p-3 text-xs leading-relaxed text-amber-800 dark:text-amber-300">
-                                                This item has already been claimed and is awaiting
-                                                or has completed the recovery process.
-                                            </p>
-                                        )}
-
-                                    </div>
-
-                                )}
 
                             </article>
 
@@ -721,6 +537,12 @@ export default function Home() {
                 </section>
 
             </main>
+
+            {/* ================= ITEM DETAILS MODAL ================= */}
+            <ItemDetailsModal
+                item={selectedItem}
+                onClose={() => setSelectedItem(null)}
+            />
 
             {/* ================= FOOTER ================= */}
             <Footer />

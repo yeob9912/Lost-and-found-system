@@ -1,3 +1,5 @@
+import { logoutUser } from "./authService";
+
 const BASE = (import.meta as unknown as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL || "http://localhost:5000/api";
 
 function getToken(): string {
@@ -23,6 +25,9 @@ async function apiFetch(path: string, options?: RequestInit) {
         headers: { ...authHeaders(), ...(options?.headers || {}) },
     });
     const data = await res.json();
+    if (res.status === 401) {
+        logoutUser();
+    }
     if (!res.ok) throw new Error(data.message || "Request failed");
     return data;
 }

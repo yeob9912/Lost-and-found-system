@@ -1,44 +1,36 @@
 import React, { useEffect, useState } from "react";
 import { Navigate } from "react-router-dom";
-import { getCurrentUser, getToken } from "../../services/authService";
+import { getCurrentUser, getToken, verifySession } from "../../services/authService";
 
 interface GuestOnlyRouteProps {
     children: React.ReactNode;
     allowStudent?: boolean;
 }
 
-const API_BASE = "http://localhost:5000/api";
-
 /**
  * Route guard for public/guest and student pages:
+ * - Verifies the user against the backend database via verifySession().
+ * - If user is not in DB or has no valid token -> treated as unauthenticated guest.
  * - If user is logged in as "admin" -> redirect directly to "/admin"
  * - If user is logged in as "student":
  *     - If allowStudent is true -> allow student to view page (e.g. Home, Lost/Found items, About, Contact)
  *     - If allowStudent is false -> redirect to "/" (for auth pages like /login, /signup)
- * - If user is NOT logged in -> display page
  */
 export default function GuestOnlyRoute({ children, allowStudent = false }: GuestOnlyRouteProps) {
     const localUser = getCurrentUser();
     const token = getToken();
+    const hasAuthCandidate = Boolean(token || localUser);
 
-    const initialRole = localUser?.role ? String(localUser.role).trim().toLowerCase() : null;
-
-    const [checked, setChecked] = useState(!token && !localUser);
-    const [targetRedirect, setTargetRedirect] = useState<string | null>(() => {
-        if (!token && !localUser) return null;
-        if (initialRole === "admin") return "/admin";
-        if (initialRole === "student") return allowStudent ? null : "/";
-        return null;
-    });
+    const [checked, setChecked] = useState(!hasAuthCandidate);
+    const [targetRedirect, setTargetRedirect] = useState<string | null>(null);
 
     useEffect(() => {
         let isMounted = true;
 
-        const verifyUser = async () => {
+        const checkUser = async () => {
             const currentToken = getToken();
             const currentLocalUser = getCurrentUser();
 
-            // Completely unauthenticated -> allowed to see guest page
             if (!currentToken && !currentLocalUser) {
                 if (isMounted) {
                     setTargetRedirect(null);
@@ -47,80 +39,27 @@ export default function GuestOnlyRoute({ children, allowStudent = false }: Guest
                 return;
             }
 
-            try {
-                if (currentToken) {
-                    const res = await fetch(`${API_BASE}/auth/me`, {
-                        headers: {
-                            Authorization: `Bearer ${currentToken}`,
-                        },
-                    });
+            const liveUser = await verifySession();
+            if (!isMounted) return;
 
-                    if (res.ok) {
-                        const data = await res.json();
-                        const liveUser = data.user;
-                        if (liveUser) {
-                            const liveRole = String(liveUser.role || "").trim().toLowerCase();
-
-                            // Sync fresh cache
-                            sessionStorage.setItem("findback_user", JSON.stringify(liveUser));
-                            sessionStorage.setItem("user", JSON.stringify(liveUser));
-                            localStorage.setItem("findback_user", JSON.stringify(liveUser));
-                            localStorage.setItem("user", JSON.stringify(liveUser));
-
-                            if (isMounted) {
-                                if (liveRole === "admin") {
-                                    setTargetRedirect("/admin");
-                                } else if (liveRole === "student") {
-                                    setTargetRedirect(allowStudent ? null : "/");
-                                } else {
-                                    setTargetRedirect(null);
-                                }
-                                setChecked(true);
-                            }
-                            return;
-                        }
-                    }
-                }
-            } catch {
-                // Fallback to cached role
-                if (currentLocalUser) {
-                    const cachedRole = String(currentLocalUser.role || "").trim().toLowerCase();
-                    if (isMounted) {
-                        if (cachedRole === "admin") {
-                            setTargetRedirect("/admin");
-                        } else if (cachedRole === "student") {
-                            setTargetRedirect(allowStudent ? null : "/");
-                        } else {
-                            setTargetRedirect(null);
-                        }
-                        setChecked(true);
-                    }
-                    return;
-                }
-            }
-
-            if (currentLocalUser) {
-                const cachedRole = String(currentLocalUser.role || "").trim().toLowerCase();
-                if (isMounted) {
-                    if (cachedRole === "admin") {
-                        setTargetRedirect("/admin");
-                    } else if (cachedRole === "student") {
-                        setTargetRedirect(allowStudent ? null : "/");
-                    } else {
-                        setTargetRedirect(null);
-                    }
-                    setChecked(true);
-                }
+            if (!liveUser) {
+                setTargetRedirect(null);
+                setChecked(true);
                 return;
             }
 
-            if (isMounted) {
+            const liveRole = String(liveUser.role || "").trim().toLowerCase();
+            if (liveRole === "admin") {
+                setTargetRedirect("/admin");
+            } else if (liveRole === "student") {
+                setTargetRedirect(allowStudent ? null : "/");
+            } else {
                 setTargetRedirect(null);
-                setChecked(true);
             }
+            setChecked(true);
         };
 
-        verifyUser();
+        checkUser();
 
         return () => {
             isMounted = false;

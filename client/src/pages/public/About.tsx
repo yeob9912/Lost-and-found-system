@@ -113,10 +113,10 @@ const About = () => {
                                     </Link>
 
                                     <Link
-                                        to="/report-item"
+                                        to="/found-items"
                                         className="rounded-lg border border-emerald-300/50 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-700 transition"
                                     >
-                                        Report an Item
+                                        Browse Found Items
                                     </Link>
                                 </div>
                             </div>

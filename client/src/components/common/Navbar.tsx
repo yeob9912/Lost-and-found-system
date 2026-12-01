@@ -18,7 +18,7 @@ import {
   Sun,
   Moon,
 } from 'lucide-react';
-import { getCurrentUser, logoutUser, getUserProfileImage, type AuthUser } from '../../services/authService';
+import { getCurrentUser, logoutUser, getUserProfileImage, verifySession, getToken, type AuthUser } from '../../services/authService';
 import { useTheme } from '../../context/ThemeContext';
 import NotificationDropdown from './NotificationDropdown';
 import {
@@ -48,8 +48,9 @@ export default function Navbar() {
   const dropdownRef = useRef<HTMLDivElement>(null);
   const notifDropdownRef = useRef<HTMLDivElement>(null);
 
-  // Sync user state and profile image on route changes
+  // Sync user state and profile image on route changes, and verify against DB
   useEffect(() => {
+    let active = true;
     const currentUser = getCurrentUser();
     setUser(currentUser);
     setProfileImage(getUserProfileImage(currentUser));
@@ -60,18 +61,45 @@ export default function Navbar() {
     if (currentUser) {
       setUnreadCount(getUnreadNotificationsCount());
       setNotifications(getNotifications());
+    } else {
+      setUnreadCount(0);
+      setNotifications([]);
     }
+
+    if (getToken() || currentUser) {
+      verifySession().then((liveUser) => {
+        if (!active) return;
+        setUser(liveUser);
+        setProfileImage(getUserProfileImage(liveUser));
+        if (!liveUser) {
+          setUnreadCount(0);
+          setNotifications([]);
+        }
+      });
+    }
+
+    return () => {
+      active = false;
+    };
   }, [location.pathname]);
 
-  // Listen for account-specific profile picture changes
+  // Listen for account-specific profile picture and auth state changes
   useEffect(() => {
-    const handleProfileUpdate = () => {
+    const handleAuthOrProfileUpdate = () => {
       const currentUser = getCurrentUser();
       setUser(currentUser);
       setProfileImage(getUserProfileImage(currentUser));
+      if (!currentUser) {
+        setUnreadCount(0);
+        setNotifications([]);
+      }
     };
-    window.addEventListener('profile_image_updated', handleProfileUpdate);
-    return () => window.removeEventListener('profile_image_updated', handleProfileUpdate);
+    window.addEventListener('profile_image_updated', handleAuthOrProfileUpdate);
+    window.addEventListener('auth_state_changed', handleAuthOrProfileUpdate);
+    return () => {
+      window.removeEventListener('profile_image_updated', handleAuthOrProfileUpdate);
+      window.removeEventListener('auth_state_changed', handleAuthOrProfileUpdate);
+    };
   }, []);
 
   // Listen for notification updates
@@ -322,14 +350,6 @@ export default function Navbar() {
                             </span>
                           )}
                         </button>
-                        <Link
-                          to="/report-item"
-                          onClick={() => setDropdownOpen(false)}
-                          className="flex items-center gap-2.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-emerald-50 dark:hover:bg-[#2A2D35] hover:text-emerald-900 dark:hover:text-emerald-400 transition-colors"
-                        >
-                          <PlusCircle className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
-                          <span>Report an Item</span>
-                        </Link>
                       </div>
 
                       {/* Logout */}
@@ -470,18 +490,6 @@ export default function Navbar() {
                   >
                     <FileText className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
                     <span>My Reports</span>
-                  </Link>
-
-                  <div className="px-3.5 pt-2 text-[11px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500">
-                    Other
-                  </div>
-                  <Link
-                    to="/report-item"
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center gap-2.5 rounded-xl px-3.5 py-2 text-sm font-semibold text-gray-700 dark:text-gray-300 hover:bg-emerald-50 dark:hover:bg-[#2A2D35] hover:text-emerald-950 dark:hover:text-emerald-400 transition-colors"
-                  >
-                    <PlusCircle className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
-                    <span>Report an Item</span>
                   </Link>
 
                   <button

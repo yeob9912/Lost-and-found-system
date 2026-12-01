@@ -194,15 +194,15 @@ const Contact = () => {
                             </div>
 
                             <p className="mt-2 text-sm leading-6 text-gray-600 dark:text-gray-300">
-                                Use the dedicated reporting page instead of the
+                                Use the Lost Items or Found Items page instead of the
                                 contact form to report missing or recovered belongings.
                             </p>
 
                             <Link
-                                to="/report-item"
+                                to="/lost-items"
                                 className="mt-4 inline-flex items-center gap-2 text-sm font-bold text-emerald-700 dark:text-emerald-400 hover:text-emerald-900 dark:hover:text-emerald-300"
                             >
-                                Go to Report Item
+                                Go to Lost Items
                                 <Send size={15} />
                             </Link>
                         </div>

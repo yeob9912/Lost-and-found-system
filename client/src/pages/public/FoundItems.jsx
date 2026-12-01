@@ -17,7 +17,8 @@ import {
 } from "lucide-react";
 import Navbar from "../../components/common/Navbar";
 import Footer from "../../components/common/Footer";
-import ItemDetails, { formatDisplayDate } from "../../components/common/ItemDetails";
+import { formatDisplayDate } from "../../components/common/ItemDetails";
+import ItemDetailsModal from "../../components/common/ItemDetailsModal";
 
 const sampleFoundItems = [
     {
@@ -86,7 +87,7 @@ export default function FoundItems() {
     const [successBanner, setSuccessBanner] = useState("");
     const [searchTerm, setSearchTerm] = useState("");
     const [selectedCategory, setSelectedCategory] = useState("All Categories");
-    const [expandedItem, setExpandedItem] = useState(null);
+    const [selectedItem, setSelectedItem] = useState(null);
 
     const filteredItems = useMemo(() => {
         return items.filter((item) => {
@@ -101,11 +102,7 @@ export default function FoundItems() {
 
             return matchesSearch && matchesCategory;
         });
-    }, [searchTerm, selectedCategory]);
-
-    const toggleDetails = (id) => {
-        setExpandedItem((prev) => (prev === id ? null : id));
-    };
+    }, [items, searchTerm, selectedCategory]);
 
     return (
         <div className="min-h-screen bg-[#f5faf7]/85 dark:bg-[#0D0E12]/85 text-gray-800 dark:text-gray-100 flex flex-col justify-between relative z-10 transition-colors">
@@ -200,7 +197,8 @@ export default function FoundItems() {
                             {filteredItems.map((item) => (
                                 <article
                                     key={item.id || item._id}
-                                    className="glass-card group flex flex-col justify-between overflow-hidden rounded-2xl transition hover:-translate-y-1 hover:shadow-2xl"
+                                    onClick={() => setSelectedItem({ ...item, status: item.status || "Found" })}
+                                    className="glass-card group cursor-pointer flex flex-col justify-between overflow-hidden rounded-2xl border border-gray-200/70 dark:border-[#2A2D35] transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-2xl hover:border-emerald-500/40 dark:hover:border-emerald-500/40 active:scale-[0.98] active:translate-y-0"
                                 >
                                     <div>
                                         <div className="relative h-52 w-full overflow-hidden bg-gray-100 dark:bg-gray-800">
@@ -241,19 +239,19 @@ export default function FoundItems() {
 
                                             <div className="mt-5 border-t border-gray-100 dark:border-[#2A2D35] pt-4">
                                                 <button
-                                                    onClick={() => toggleDetails(item.id || item._id)}
-                                                    className="flex w-full items-center justify-between text-xs font-semibold text-emerald-900 dark:text-emerald-400"
+                                                    type="button"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        setSelectedItem({ ...item, status: item.status || "Found" });
+                                                    }}
+                                                    className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 px-4 py-2.5 text-xs font-bold text-emerald-900 dark:text-emerald-300 transition-all duration-300 group-hover:bg-emerald-800 group-hover:text-white dark:group-hover:bg-emerald-600 dark:group-hover:text-white active:scale-[0.98] cursor-pointer"
                                                 >
-                                                    <span>{expandedItem === (item.id || item._id) ? "Hide Details" : "View Item Details"}</span>
-                                                    {expandedItem === (item.id || item._id) ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                                                    <Eye size={15} />
+                                                    <span>View Item Details</span>
                                                 </button>
                                             </div>
                                         </div>
                                     </div>
-
-                                    {expandedItem === (item.id || item._id) && (
-                                        <ItemDetails item={item} />
-                                    )}
                                 </article>
                             ))}
                         </div>
@@ -319,6 +317,11 @@ export default function FoundItems() {
                     </div>
                 </div>
             )}
+
+            <ItemDetailsModal
+                item={selectedItem}
+                onClose={() => setSelectedItem(null)}
+            />
 
             <Footer />
         </div>

@@ -211,7 +211,7 @@ const Notifications = () => {
     };
 
     return (
-        <div className="min-h-screen bg-[#F4F6F0] px-4 py-8 sm:px-6 lg:px-8">
+        <div className="min-h-screen bg-[#f5faf7]/85 dark:bg-[#0D0E12]/85 text-gray-800 dark:text-gray-100 relative z-10 transition-colors px-4 py-8 sm:px-6 lg:px-8">
             <div className="mx-auto max-w-6xl">
 
                 {/* Page Header */}

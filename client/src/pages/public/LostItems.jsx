@@ -1,6 +1,7 @@
 import Navbar from '../../components/common/Navbar';
 import Footer from '../../components/common/Footer';
-import ItemDetails, { formatDisplayDate } from '../../components/common/ItemDetails';
+import { formatDisplayDate } from '../../components/common/ItemDetails';
+import ItemDetailsModal from '../../components/common/ItemDetailsModal';
 
 import React, { useMemo, useState, useEffect } from "react";
 import LostItemForm from '../../components/lost-items/LostItemForm';
@@ -138,7 +139,7 @@ const LostItems = () => {
     const [searchTerm, setSearchTerm] = useState("");
     const [selectedCategory, setSelectedCategory] =
         useState("All Categories");
-    const [expandedItem, setExpandedItem] = useState(null);
+    const [selectedItem, setSelectedItem] = useState(null);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
     // Fetch live lost items from backend API
@@ -204,14 +205,10 @@ const LostItems = () => {
         });
     }, [items, searchTerm, selectedCategory]);
 
-    const toggleDetails = (id) => {
-        setExpandedItem((previous) => (previous === id ? null : id));
-    };
-
     const clearFilters = () => {
         setSearchTerm("");
         setSelectedCategory("All Categories");
-        setExpandedItem(null);
+        setSelectedItem(null);
     };
 
     const formatDate = (date) => {
@@ -389,7 +386,8 @@ const LostItems = () => {
 
                             <article
                                 key={item.id || item._id}
-                                className="glass-card group overflow-hidden rounded-2xl transition duration-300 hover:-translate-y-1 hover:shadow-2xl"
+                                onClick={() => setSelectedItem({ ...item, status: item.status || 'Lost' })}
+                                className="glass-card group cursor-pointer overflow-hidden rounded-2xl border border-gray-200/70 dark:border-[#2A2D35] transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-2xl hover:border-emerald-500/40 dark:hover:border-emerald-500/40 active:scale-[0.98] active:translate-y-0"
                             >
 
                                 {/* Item Image */}
@@ -447,29 +445,18 @@ const LostItems = () => {
 
                                     <div className="my-5 border-t border-gray-100 dark:border-[#2A2D35]" />
 
-                                    {/* Expand Details */}
+                                    {/* View Item Details Modal Trigger */}
                                     <button
-                                        onClick={() => toggleDetails(item.id || item._id)}
-                                        aria-expanded={expandedItem === (item.id || item._id)}
-                                        className="flex w-full items-center justify-between rounded-lg bg-emerald-50 dark:bg-emerald-950/60 px-4 py-3 text-sm font-bold text-emerald-800 dark:text-emerald-300 transition hover:bg-emerald-100 dark:hover:bg-emerald-900/60"
+                                        type="button"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            setSelectedItem({ ...item, status: item.status || 'Lost' });
+                                        }}
+                                        className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 px-4 py-3 text-sm font-bold text-emerald-800 dark:text-emerald-300 transition-all duration-300 group-hover:bg-emerald-800 group-hover:text-white dark:group-hover:bg-emerald-600 dark:group-hover:text-white active:scale-[0.98] cursor-pointer"
                                     >
-                                        {expandedItem === (item.id || item._id)
-                                            ? "Hide Details"
-                                            : "View Item Details"}
-
-                                        {expandedItem === (item.id || item._id) ? (
-                                            <ChevronUp size={18} />
-                                        ) : (
-                                            <ChevronDown size={18} />
-                                        )}
+                                        <Eye size={16} />
+                                        View Item Details
                                     </button>
-
-                                    {/* Expanded Details - Inline, not an overlay */}
-                                    {expandedItem === (item.id || item._id) && (
-                                        <div className="mt-4 overflow-hidden rounded-xl border border-gray-100 dark:border-[#2A2D35] shadow-sm">
-                                            <ItemDetails item={{ ...item, status: item.status || 'Lost' }} />
-                                        </div>
-                                    )}
 
                                     {/* Reported Item Footer */}
                                     <div className="mt-5 flex items-center justify-between">
@@ -583,6 +570,12 @@ const LostItems = () => {
                     <span>{successBanner}</span>
                 </div>
             )}
+
+            {/* ================= ITEM DETAILS MODAL ================= */}
+            <ItemDetailsModal
+                item={selectedItem}
+                onClose={() => setSelectedItem(null)}
+            />
 
             {/* ================= FOOTER ================= */}
             <Footer />

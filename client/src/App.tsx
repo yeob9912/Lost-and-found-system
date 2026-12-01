@@ -6,7 +6,6 @@ import LostItems from './pages/public/LostItems.jsx';
 import FoundItems from './pages/public/FoundItems.jsx';
 import About from './pages/public/About.tsx';
 import Contact from './pages/public/Contact.tsx';
-import ReportItem from './pages/public/ReportItem.jsx';
 import Profile from './pages/student/Profile.tsx';
 import MyClaims from './pages/student/MyClaims.tsx';
 import MyReports from './pages/student/MyReports.tsx';
@@ -70,7 +69,6 @@ function App() {
           <Route path="/student/notifications" element={<Navigate to="/" replace />} />
           <Route path="/claim" element={<StudentGuard><ClaimForm /></StudentGuard>} />
           <Route path="/claim-form" element={<StudentGuard><ClaimForm /></StudentGuard>} />
-          <Route path="/report-item" element={<StudentGuard><ReportItem /></StudentGuard>} />
 
           {/* Protected Admin Routes - Strict Role-Based Access Control */}
           <Route path="/admin" element={<AdminGuard><AdminDashboard /></AdminGuard>} />
@@ -85,7 +83,7 @@ function App() {
           <Route path="/admin/profile" element={<AdminGuard><AdminProfile /></AdminGuard>} />
           <Route path="/admin/notifications" element={<Navigate to="/admin" replace />} />
 
-          <Route path="*" element={<Home />} />
+          <Route path="*" element={<GuestOnlyRoute allowStudent><Home /></GuestOnlyRoute>} />
         </Routes>
       </BrowserRouter>
     </ThemeProvider>

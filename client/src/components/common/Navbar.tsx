@@ -230,14 +230,14 @@ export default function Navbar() {
         </Link>
 
         {/* Desktop Navigation */}
-        <nav className="hidden items-center gap-8 text-sm font-medium md:flex">
+        <nav className="hidden items-center gap-2 text-sm font-medium md:flex">
           {navLinks.map((link) => (
             <Link
               key={link.path}
               to={link.path}
-              className={`transition-colors hover:text-emerald-800 dark:hover:text-emerald-400 ${
+              className={`nav-sweep-btn rounded-xl px-4 py-2 ${
                 isActive(link.path)
-                  ? 'border-b-2 border-emerald-800 dark:border-emerald-400 pb-1 font-bold text-emerald-950 dark:text-emerald-300'
+                  ? 'nav-sweep-active font-bold text-white'
                   : 'text-gray-700 dark:text-gray-300'
               }`}
             >
@@ -271,6 +271,7 @@ export default function Navbar() {
               <div className="relative" ref={dropdownRef}>
                 <button
                   type="button"
+                  data-no-sweep
                   onClick={() => {
                     setDropdownOpen(!dropdownOpen);
                     setNotifDropdownOpen(false);
@@ -303,19 +304,23 @@ export default function Navbar() {
                       )}
                     </div>
 
-                    <div className="py-1">
+                    <div className="py-1 space-y-1">
                       {/* Direct Profile Link */}
                       <Link
                         to="/profile"
                         onClick={() => setDropdownOpen(false)}
-                        className="flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-emerald-50 dark:hover:bg-[#2A2D35] hover:text-emerald-900 dark:hover:text-emerald-400 transition-colors"
+                        className={`nav-sweep-btn group flex items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-xs font-semibold ${
+                          isActive('/profile')
+                            ? 'nav-sweep-active text-white'
+                            : 'text-gray-700 dark:text-gray-300'
+                        }`}
                       >
-                        <User className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
+                        <User className="h-4 w-4 text-emerald-700 dark:text-emerald-400 group-hover:text-white" />
                         <span>My Profile</span>
                       </Link>
 
                       {/* My Activity Group */}
-                      <div className="mt-2 border-t border-gray-100 dark:border-[#2A2D35] pt-2">
+                      <div className="mt-2 border-t border-gray-100 dark:border-[#2A2D35] pt-2 space-y-1">
                         <div className="px-3.5 py-1 text-[11px] font-bold uppercase tracking-wider text-gray-400 dark:text-gray-500 flex items-center gap-1.5">
                           <Activity className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
                           <span>My Activity</span>
@@ -323,17 +328,25 @@ export default function Navbar() {
                         <Link
                           to="/my-claims"
                           onClick={() => setDropdownOpen(false)}
-                          className="flex items-center gap-2.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-emerald-50 dark:hover:bg-[#2A2D35] hover:text-emerald-900 dark:hover:text-emerald-400 transition-colors"
+                          className={`nav-sweep-btn group flex items-center gap-2.5 rounded-xl px-3.5 py-2 text-xs font-semibold ${
+                            isActive('/my-claims')
+                              ? 'nav-sweep-active text-white'
+                              : 'text-gray-700 dark:text-gray-300'
+                          }`}
                         >
-                          <CheckCircle2 className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
+                          <CheckCircle2 className="h-4 w-4 text-emerald-700 dark:text-emerald-400 group-hover:text-white" />
                           <span>My Claims</span>
                         </Link>
                         <Link
                           to="/my-reports"
                           onClick={() => setDropdownOpen(false)}
-                          className="flex items-center gap-2.5 rounded-xl px-3.5 py-2 text-xs font-semibold text-gray-700 dark:text-gray-300 hover:bg-emerald-50 dark:hover:bg-[#2A2D35] hover:text-emerald-900 dark:hover:text-emerald-400 transition-colors"
+                          className={`nav-sweep-btn group flex items-center gap-2.5 rounded-xl px-3.5 py-2 text-xs font-semibold ${
+                            isActive('/my-reports')
+                              ? 'nav-sweep-active text-white'
+                              : 'text-gray-700 dark:text-gray-300'
+                          }`}
                         >
-                          <FileText className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
+                          <FileText className="h-4 w-4 text-emerald-700 dark:text-emerald-400 group-hover:text-white" />
                           <span>My Reports</span>
                         </Link>
                       </div>
@@ -382,7 +395,7 @@ export default function Navbar() {
           ) : (
             <Link
               to="/registration"
-              className="rounded-full bg-emerald-900 px-7 py-3 text-sm font-bold text-white shadow-sm transition duration-300 hover:-translate-y-1 hover:bg-emerald-950 hover:shadow-lg"
+              className="btn-dynamic rounded-full bg-emerald-900 px-7 py-3 text-sm font-bold text-white shadow-sm"
             >
               Join ASTU
             </Link>
@@ -441,10 +454,10 @@ export default function Navbar() {
                   key={link.path}
                   to={link.path}
                   onClick={() => setMobileMenuOpen(false)}
-                  className={`rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors ${
+                  className={`nav-sweep-btn rounded-xl px-3.5 py-2.5 text-sm font-semibold ${
                     isActive(link.path)
-                      ? 'bg-emerald-50 dark:bg-emerald-950/60 font-bold text-emerald-950 dark:text-emerald-300'
-                      : 'text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-[#2A2D35] hover:text-emerald-900 dark:hover:text-emerald-400'
+                      ? 'nav-sweep-active font-bold text-white'
+                      : 'text-gray-700 dark:text-gray-300'
                   }`}
                 >
                   {link.name}
@@ -476,9 +489,13 @@ export default function Navbar() {
                   <Link
                     to="/profile"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center gap-2.5 rounded-xl px-3.5 py-2 text-sm font-semibold text-gray-700 dark:text-gray-300 hover:bg-emerald-50 dark:hover:bg-[#2A2D35] hover:text-emerald-950 dark:hover:text-emerald-400 transition-colors"
+                    className={`nav-sweep-btn group flex items-center gap-2.5 rounded-xl px-3.5 py-2 text-sm font-semibold ${
+                      isActive('/profile')
+                        ? 'nav-sweep-active text-white'
+                        : 'text-gray-700 dark:text-gray-300'
+                    }`}
                   >
-                    <User className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
+                    <User className="h-4 w-4 text-emerald-700 dark:text-emerald-400 group-hover:text-white" />
                     <span>My Profile</span>
                   </Link>
 
@@ -489,17 +506,25 @@ export default function Navbar() {
                   <Link
                     to="/my-claims"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center gap-2.5 rounded-xl pl-6 py-2 text-sm font-semibold text-gray-700 dark:text-gray-300 hover:bg-emerald-50 dark:hover:bg-[#2A2D35] hover:text-emerald-950 dark:hover:text-emerald-400 transition-colors"
+                    className={`nav-sweep-btn group flex items-center gap-2.5 rounded-xl pl-6 pr-3.5 py-2 text-sm font-semibold ${
+                      isActive('/my-claims')
+                        ? 'nav-sweep-active text-white'
+                        : 'text-gray-700 dark:text-gray-300'
+                    }`}
                   >
-                    <CheckCircle2 className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
+                    <CheckCircle2 className="h-4 w-4 text-emerald-700 dark:text-emerald-400 group-hover:text-white" />
                     <span>My Claims</span>
                   </Link>
                   <Link
                     to="/my-reports"
                     onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center gap-2.5 rounded-xl pl-6 py-2 text-sm font-semibold text-gray-700 dark:text-gray-300 hover:bg-emerald-50 dark:hover:bg-[#2A2D35] hover:text-emerald-950 dark:hover:text-emerald-400 transition-colors"
+                    className={`nav-sweep-btn group flex items-center gap-2.5 rounded-xl pl-6 pr-3.5 py-2 text-sm font-semibold ${
+                      isActive('/my-reports')
+                        ? 'nav-sweep-active text-white'
+                        : 'text-gray-700 dark:text-gray-300'
+                    }`}
                   >
-                    <FileText className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
+                    <FileText className="h-4 w-4 text-emerald-700 dark:text-emerald-400 group-hover:text-white" />
                     <span>My Reports</span>
                   </Link>
 
@@ -516,7 +541,7 @@ export default function Navbar() {
                 <Link
                   to="/registration"
                   onClick={() => setMobileMenuOpen(false)}
-                  className="mt-3 rounded-xl bg-emerald-900 px-5 py-3 text-center text-sm font-bold text-white shadow-md hover:bg-emerald-950 transition-colors"
+                  className="btn-dynamic mt-3 rounded-xl bg-emerald-900 px-5 py-3 text-center text-sm font-bold text-white shadow-md"
                 >
                   Join ASTU
                 </Link>

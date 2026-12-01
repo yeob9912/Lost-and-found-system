@@ -232,13 +232,13 @@ export default function ClaimForm({
                 <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
                   <Link
                     to={isClaim ? '/my-claims' : '/my-reports'}
-                    className="w-full sm:w-auto rounded-xl bg-emerald-900 hover:bg-emerald-950 px-7 py-3 text-xs sm:text-sm font-bold text-white shadow-lg shadow-emerald-900/20 transition active:scale-[0.99]"
+                    className="btn-dynamic w-full sm:w-auto rounded-xl bg-emerald-900 px-7 py-3 text-xs sm:text-sm font-bold text-white shadow-lg shadow-emerald-900/20"
                   >
                     {isClaim ? 'View in My Claims' : 'View in My Reports'}
                   </Link>
                   <Link
                     to="/"
-                    className="w-full sm:w-auto rounded-xl border border-gray-200 dark:border-[#2A2D35] bg-white dark:bg-[#181A20] px-6 py-3 text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-[#2A2D35] transition shadow-sm"
+                    className="btn-dynamic w-full sm:w-auto rounded-xl border border-gray-200 dark:border-[#2A2D35] bg-white dark:bg-[#181A20] px-6 py-3 text-xs sm:text-sm font-bold text-gray-700 dark:text-gray-200 shadow-sm"
                   >
                     Return to Home
                   </Link>

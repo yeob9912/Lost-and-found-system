@@ -106,7 +106,7 @@ const About = () => {
                                 <div className="mt-7 flex flex-wrap gap-3">
                                     <Link
                                         to="/lost-items"
-                                        className="flex items-center gap-2 rounded-lg bg-white px-5 py-3 text-sm font-bold text-emerald-800 hover:bg-emerald-50 shadow-sm transition"
+                                        className="btn-dynamic flex items-center gap-2 rounded-lg bg-white px-5 py-3 text-sm font-bold text-emerald-800 shadow-sm"
                                     >
                                         Explore Lost Items
                                         <ArrowRight size={17} />
@@ -114,7 +114,7 @@ const About = () => {
 
                                     <Link
                                         to="/found-items"
-                                        className="rounded-lg border border-emerald-300/50 px-5 py-3 text-sm font-semibold text-white hover:bg-emerald-700 transition"
+                                        className="btn-dynamic rounded-lg border border-emerald-300/50 bg-emerald-700/40 px-5 py-3 text-sm font-semibold text-white"
                                     >
                                         Browse Found Items
                                     </Link>

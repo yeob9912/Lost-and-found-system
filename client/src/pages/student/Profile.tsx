@@ -938,13 +938,13 @@ export default function Profile() {
                                         key={tab.id}
                                         type="button"
                                         onClick={() => setActiveTab(tab.id)}
-                                        className={`flex w-full items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-medium transition ${isActive
-                                                ? "bg-[#E9F0E6] dark:bg-emerald-950/60 text-[#2D5A46] dark:text-emerald-300 font-semibold"
-                                                : "text-[#718276] dark:text-[#9CA3AF] hover:bg-[#F4F6F0] dark:hover:bg-[#2A2D35] hover:text-[#1A362B] dark:hover:text-[#F3F4F6]"
+                                        className={`nav-sweep-btn group flex w-full items-center gap-3 rounded-xl px-3.5 py-3 text-left text-sm font-medium cursor-pointer ${isActive
+                                                ? "nav-sweep-active text-white font-semibold"
+                                                : "text-[#718276] dark:text-[#9CA3AF]"
                                             }`}
                                     >
                                         <Icon size={18} />
-                                        {tab.label}
+                                        <span>{tab.label}</span>
                                     </button>
                                 );
                             })}

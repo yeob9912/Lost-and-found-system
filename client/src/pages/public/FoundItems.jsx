@@ -19,6 +19,7 @@ import Navbar from "../../components/common/Navbar";
 import Footer from "../../components/common/Footer";
 import { formatDisplayDate } from "../../components/common/ItemDetails";
 import ItemDetailsModal from "../../components/common/ItemDetailsModal";
+import AnimatedModal from "../../components/common/AnimatedModal";
 import AuthRequiredModal from "../../components/common/AuthRequiredModal";
 import { getCurrentUser, getToken, verifySession } from "../../services/authService";
 
@@ -136,6 +137,9 @@ export default function FoundItems() {
                                     : it.status === "returned"
                                       ? "Returned"
                                       : "Found",
+                            reportedBy:
+                                it.reportedBy?.fullName ||
+                                (typeof it.reportedBy === "string" ? it.reportedBy : "ASTU Community"),
                         }));
                         setItems(normalized);
                     }
@@ -215,21 +219,21 @@ export default function FoundItems() {
                                 Recovered items handed over to university custody or reported by ASTU community members. Browse the records below to identify and claim your missing belongings.
                             </p>
 
-                            <div className="mt-5 flex flex-wrap items-center gap-2.5">
+                            <div className="mt-5 flex flex-wrap items-center gap-3">
                                 <button
                                     type="button"
                                     onClick={handleOpenReportModal}
-                                    className="inline-flex items-center gap-2 rounded-xl bg-white px-4.5 py-2 sm:px-5 sm:py-2.5 text-xs sm:text-sm font-bold text-emerald-900 shadow-sm transition hover:-translate-y-0.5 hover:bg-emerald-50"
+                                    className="group inline-flex items-center gap-2.5 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-200/70 px-5 py-2.5 sm:px-6 sm:py-3 text-xs sm:text-sm font-bold text-emerald-950 shadow-lg shadow-emerald-950/20 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl active:scale-[0.97] cursor-pointer"
                                 >
-                                    <PlusCircle size={16} />
-                                    Report a Found Item
+                                    <PlusCircle size={17} className="transition-transform duration-300 group-hover:rotate-90" />
+                                    <span>Report Found Item</span>
                                 </button>
                                 <a
                                     href="#found-items-list"
-                                    className="inline-flex items-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-700/60 px-4.5 py-2 sm:px-5 sm:py-2.5 text-xs sm:text-sm font-semibold text-white transition hover:bg-emerald-700"
+                                    className="btn-dynamic inline-flex items-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-700/60 px-5 py-2.5 sm:px-6 sm:py-3 text-xs sm:text-sm font-semibold text-white"
                                 >
                                     <Search size={16} />
-                                    Search Found Items
+                                    <span>Search Found Items</span>
                                 </a>
                             </div>
                         </div>
@@ -356,31 +360,6 @@ export default function FoundItems() {
                             </p>
                         </div>
                     )}
-                    {/* Bottom CTA for reporting found items */}
-                    <section className="mt-16 overflow-hidden rounded-2xl bg-emerald-800 text-white">
-                        <div className="flex flex-col items-center justify-between gap-6 px-6 py-10 text-center md:flex-row md:px-12 md:text-left">
-                            <div className="max-w-xl">
-                                <div className="mb-2 inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-300">
-                                    <ShieldCheck size={16} />
-                                    FOUND SOMETHING ON CAMPUS?
-                                </div>
-                                <h2 className="text-2xl font-extrabold sm:text-3xl">
-                                    Help Return It to Its Owner
-                                </h2>
-                                <p className="mt-2 text-xs sm:text-sm text-emerald-100">
-                                    Log the item in the university registry so the true owner can identify and claim it.
-                                </p>
-                            </div>
-                            <button
-                                type="button"
-                                onClick={handleOpenReportModal}
-                                className="flex shrink-0 items-center gap-2 rounded-xl bg-white px-6 py-3.5 font-bold text-emerald-800 shadow-sm transition hover:bg-emerald-50"
-                            >
-                                <PlusCircle size={17} />
-                                Report a Found Item
-                            </button>
-                        </div>
-                    </section>
 
                     {/* Success Banner */}
                     {successBanner && (
@@ -393,21 +372,21 @@ export default function FoundItems() {
             </div>
 
             {/* Dedicated Found Item Reporting Modal */}
-            {showReportModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
-                    <div className="relative w-full max-w-3xl my-8">
-                        <FoundItemForm
-                            isModal
-                            onCancel={() => setShowReportModal(false)}
-                            onSuccess={(newItem) => {
-                                setShowReportModal(false);
-                                setSuccessBanner(`The found item "${newItem.name}" has been submitted and is awaiting admin approval.`);
-                                setTimeout(() => setSuccessBanner(""), 6000);
-                            }}
-                        />
-                    </div>
-                </div>
-            )}
+            <AnimatedModal
+                isOpen={showReportModal}
+                onClose={() => setShowReportModal(false)}
+                ariaLabel="Report Found Item"
+            >
+                <FoundItemForm
+                    isModal
+                    onCancel={() => setShowReportModal(false)}
+                    onSuccess={(newItem) => {
+                        setShowReportModal(false);
+                        setSuccessBanner(`The found item "${newItem.name}" has been submitted and is awaiting admin approval.`);
+                        setTimeout(() => setSuccessBanner(""), 6000);
+                    }}
+                />
+            </AnimatedModal>
 
             <ItemDetailsModal
                 item={selectedItem}

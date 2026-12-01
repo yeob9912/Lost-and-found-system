@@ -333,7 +333,7 @@ export default function Home() {
 
                                     <a
                                         href="/lost-items"
-                                        className="group inline-flex items-center gap-3 rounded-full bg-emerald-900 dark:bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm transition duration-300 hover:-translate-y-0.5 hover:bg-emerald-950 dark:hover:bg-emerald-500 hover:shadow-md sm:px-6 sm:py-3"
+                                        className="btn-dynamic group inline-flex items-center gap-3 rounded-full bg-emerald-900 dark:bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow-sm sm:px-6 sm:py-3"
                                     >
                                         <Search className="h-4 w-4 transition-transform group-hover:scale-110" />
                                         Search Items
@@ -442,7 +442,7 @@ export default function Home() {
 
                         <a
                             href="/found-items"
-                            className="group inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-emerald-800/20 dark:border-[#2A2D35] bg-emerald-50/60 dark:bg-[#181A20] px-3.5 py-1.5 text-xs font-semibold text-emerald-900 dark:text-emerald-300 transition hover:bg-emerald-100 dark:hover:bg-emerald-950/60 sm:text-sm"
+                            className="btn-dynamic group inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-emerald-800/20 dark:border-[#2A2D35] bg-emerald-50/60 dark:bg-[#181A20] px-3.5 py-1.5 text-xs font-semibold text-emerald-900 dark:text-emerald-300 sm:text-sm"
                         >
                             <span className="hidden sm:inline">View All Items</span>
                             <span className="sm:hidden">View All</span>

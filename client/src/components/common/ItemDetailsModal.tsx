@@ -1,17 +1,17 @@
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import {
     X,
     Tag,
-    ClipboardList,
     Palette,
     FileText,
     MapPin,
     CalendarDays,
-    ShieldCheck,
-    Shield,
+    User,
+    Lightbulb,
+    Flag,
     Handshake,
-    Info,
 } from "lucide-react";
 import { getCurrentUser, getToken } from "../../services/authService";
 import { formatDisplayDate } from "./ItemDetails";
@@ -29,6 +29,7 @@ export interface ModalItem {
     date: string;
     image?: string;
     status: string;
+    reportedBy?: string | { fullName?: string; name?: string };
 }
 
 interface ItemDetailsModalProps {
@@ -36,16 +37,50 @@ interface ItemDetailsModalProps {
     onClose: () => void;
 }
 
+const EXIT_DURATION_MS = 240;
+
 export default function ItemDetailsModal({ item, onClose }: ItemDetailsModalProps) {
     const navigate = useNavigate();
+    const [activeItem, setActiveItem] = useState<ModalItem | null>(item);
+    const [isVisible, setIsVisible] = useState(false);
     const [showAuthModal, setShowAuthModal] = useState(false);
 
     useEffect(() => {
-        if (!item) return;
+        if (item) {
+            setActiveItem(item);
+            let raf2 = 0;
+            const raf1 = requestAnimationFrame(() => {
+                raf2 = requestAnimationFrame(() => {
+                    setIsVisible(true);
+                });
+            });
+            return () => {
+                cancelAnimationFrame(raf1);
+                cancelAnimationFrame(raf2);
+            };
+        } else {
+            setIsVisible(false);
+            const timer = window.setTimeout(() => {
+                setActiveItem(null);
+                setShowAuthModal(false);
+            }, EXIT_DURATION_MS);
+            return () => window.clearTimeout(timer);
+        }
+    }, [item]);
+
+    const requestClose = () => {
+        setIsVisible(false);
+        window.setTimeout(() => {
+            onClose();
+        }, EXIT_DURATION_MS);
+    };
+
+    useEffect(() => {
+        if (!activeItem) return;
 
         const handleKeyDown = (e: KeyboardEvent) => {
             if (e.key === "Escape" && !showAuthModal) {
-                onClose();
+                requestClose();
             }
         };
 
@@ -57,31 +92,23 @@ export default function ItemDetailsModal({ item, onClose }: ItemDetailsModalProp
             document.body.style.overflow = previousOverflow;
             window.removeEventListener("keydown", handleKeyDown);
         };
-    }, [item, onClose, showAuthModal]);
+    }, [activeItem, showAuthModal]);
 
-    if (!item) return null;
+    if (!activeItem || typeof document === "undefined") return null;
 
-    const normalizedStatus = (item.status || "Lost").trim();
-    const isClaimed = normalizedStatus.toLowerCase() === "claimed";
-    const isFound = normalizedStatus.toLowerCase() === "found";
+    const normalizedStatus = (activeItem.status || "Lost").trim().toLowerCase();
+    const isFound = normalizedStatus === "found";
+    const isUnavailable = normalizedStatus === "claimed" || normalizedStatus === "returned";
 
-    const getStatusBadge = (status: string) => {
-        switch (status.toLowerCase()) {
-            case "found":
-                return "bg-emerald-100/95 dark:bg-emerald-950/90 text-emerald-800 dark:text-emerald-300 border border-emerald-300/70 dark:border-emerald-700/70";
-            case "lost":
-                return "bg-rose-100/95 dark:bg-rose-950/90 text-rose-800 dark:text-rose-300 border border-rose-300/70 dark:border-rose-700/70";
-            case "claimed":
-                return "bg-amber-100/95 dark:bg-amber-950/90 text-amber-800 dark:text-amber-300 border border-amber-300/70 dark:border-amber-700/70";
-            default:
-                return "bg-gray-100/95 dark:bg-gray-800/90 text-gray-800 dark:text-gray-200 border border-gray-300/70 dark:border-gray-700";
-        }
-    };
+    const reporterName =
+        typeof activeItem.reportedBy === "string"
+            ? activeItem.reportedBy
+            : activeItem.reportedBy?.fullName || activeItem.reportedBy?.name || "ASTU Student";
 
     const handleAction = () => {
         const user = getCurrentUser();
         const token = getToken();
-        const mode = normalizedStatus.toLowerCase() === "lost" ? "match" : "claim";
+        const mode = isFound ? "claim" : "match";
 
         if (!user || !token) {
             setShowAuthModal(true);
@@ -89,235 +116,189 @@ export default function ItemDetailsModal({ item, onClose }: ItemDetailsModalProp
         }
 
         onClose();
-        navigate("/claim", { state: { item, mode } });
+        navigate("/claim", { state: { item: activeItem, mode } });
     };
 
-    const infoFields = [
-        {
-            icon: Tag,
-            label: "Item Name",
-            value: item.name,
-        },
-        {
-            icon: ClipboardList,
-            label: "Item Category",
-            value: item.category || "General",
-        },
-        {
-            icon: Tag,
-            label: "Brand / Manufacturer",
-            value: item.brand || "Unknown",
-        },
-        {
-            icon: Palette,
-            label: "Color",
-            value: item.color || "Unknown",
-        },
-        {
-            icon: MapPin,
-            label: "Lost / Found Location",
-            value: item.location || "Campus",
-        },
-        {
-            icon: CalendarDays,
-            label: "Lost / Found Date",
-            value: formatDisplayDate(item.date),
-        },
-    ];
-
-    return (
+    return createPortal(
         <div
-            className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 dark:bg-black/75 backdrop-blur-md p-3 sm:p-5 overflow-y-auto"
-            style={{ animation: "fbModalBackdropIn 0.22s ease-out forwards" }}
-            onClick={onClose}
             role="dialog"
             aria-modal="true"
             aria-labelledby="item-details-modal-title"
+            onClick={requestClose}
+            className={`fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4 sm:p-6 transition-all duration-300 ease-out ${
+                isVisible
+                    ? "bg-slate-950/65 dark:bg-black/75 backdrop-blur-sm opacity-100"
+                    : "bg-slate-950/0 dark:bg-black/0 backdrop-blur-none opacity-0"
+            }`}
         >
-            <style>{`
-                @keyframes fbModalBackdropIn {
-                    from { opacity: 0; }
-                    to { opacity: 1; }
-                }
-                @keyframes fbModalCardIn {
-                    from {
-                        opacity: 0;
-                        transform: translateY(16px) scale(0.96);
-                    }
-                    to {
-                        opacity: 1;
-                        transform: translateY(0) scale(1);
-                    }
-                }
-            `}</style>
-
             <div
-                className="relative w-full max-w-2xl overflow-hidden rounded-3xl border border-emerald-900/15 dark:border-[#2A2D35] bg-white/95 dark:bg-[#14161D]/95 backdrop-blur-2xl shadow-[0_25px_70px_-15px_rgba(16,91,69,0.28)] dark:shadow-[0_25px_70px_-15px_rgba(0,0,0,0.85)] my-auto transition-colors"
-                style={{ animation: "fbModalCardIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards" }}
                 onClick={(e) => e.stopPropagation()}
+                className={`relative w-full max-w-3xl my-auto overflow-hidden rounded-[24px] border border-gray-200/90 dark:border-slate-700/60 bg-white dark:bg-[#0F172A] shadow-2xl dark:shadow-[0_25px_70px_-15px_rgba(0,0,0,0.9)] transition-all duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                    isVisible
+                        ? "opacity-100 translate-y-0 scale-100"
+                        : "opacity-0 translate-y-5 scale-[0.96]"
+                }`}
             >
-                {/* Top Decorative Emerald Accent Line */}
-                <div className="h-1.5 w-full bg-gradient-to-r from-emerald-600 via-teal-500 to-emerald-700" />
+                {/* Top-Right Close X Icon */}
+                <button
+                    type="button"
+                    onClick={requestClose}
+                    aria-label="Close item details"
+                    className="absolute right-4 top-4 z-10 flex h-9 w-9 items-center justify-center rounded-full text-gray-400 dark:text-slate-400 hover:bg-gray-100 dark:hover:bg-white/10 hover:text-gray-700 dark:hover:text-white transition-all duration-200 cursor-pointer"
+                >
+                    <X size={20} />
+                </button>
 
-                {/* Header Image Banner */}
-                <div className="relative h-52 sm:h-64 w-full overflow-hidden bg-emerald-50 dark:bg-[#0D0E12] group">
-                    {item.image ? (
-                        <img
-                            src={item.image}
-                            alt={item.name}
-                            className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
-                        />
-                    ) : (
-                        <div className="flex h-full w-full items-center justify-center text-emerald-300 dark:text-gray-700">
-                            <Tag size={48} />
-                        </div>
-                    )}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/20" />
-
-                    {/* Close Button */}
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        aria-label="Close item details"
-                        className="absolute right-4 top-4 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 dark:bg-[#181A20]/90 text-gray-800 dark:text-gray-100 backdrop-blur-md border border-white/60 dark:border-[#2A2D35] shadow-lg transition-all duration-200 hover:bg-white dark:hover:bg-[#22252E] hover:scale-105 active:scale-95 cursor-pointer"
-                    >
-                        <X size={18} />
-                    </button>
-
-                    {/* Badges & Title Overlay */}
-                    <div className="absolute bottom-4 left-5 right-5 flex flex-wrap items-end justify-between gap-3">
-                        <div className="min-w-0 flex-1">
-                            <div className="mb-2 flex flex-wrap items-center gap-2">
-                                <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold shadow-sm backdrop-blur-md ${getStatusBadge(normalizedStatus)}`}>
-                                    <ShieldCheck size={13} />
-                                    {normalizedStatus}
-                                </span>
-                                <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 dark:bg-[#181A20]/90 px-3 py-1 text-xs font-semibold text-emerald-950 dark:text-emerald-300 border border-white/70 dark:border-[#2A2D35] backdrop-blur-md shadow-sm">
-                                    {item.category}
-                                </span>
+                <div className="p-5 sm:p-7">
+                    <div className="grid grid-cols-1 gap-6 md:grid-cols-12 md:gap-7 items-start">
+                        {/* Left Column: Prominent Item Image (No thumbnails below) */}
+                        <div className="md:col-span-5">
+                            <div className="group relative aspect-[4/4.2] w-full overflow-hidden rounded-2xl border border-gray-200/80 dark:border-slate-700/60 bg-gray-100 dark:bg-slate-900 shadow-lg">
+                                {activeItem.image ? (
+                                    <img
+                                        src={activeItem.image}
+                                        alt={activeItem.name}
+                                        className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-105"
+                                    />
+                                ) : (
+                                    <div className="flex h-full w-full items-center justify-center text-gray-300 dark:text-slate-600">
+                                        <Tag size={48} />
+                                    </div>
+                                )}
                             </div>
+                        </div>
+
+                        {/* Right Column: Complete Item Details (No Approved status pill) */}
+                        <div className="md:col-span-7 flex flex-col">
                             <h2
                                 id="item-details-modal-title"
-                                className="text-xl sm:text-2xl font-extrabold text-white drop-shadow-md truncate"
+                                className="pr-8 text-2xl sm:text-[26px] font-extrabold tracking-tight text-gray-900 dark:text-white leading-tight"
                             >
-                                {item.name}
+                                {activeItem.name}
                             </h2>
-                        </div>
-                    </div>
-                </div>
 
-                {/* Scrollable Body */}
-                <div className="max-h-[55vh] overflow-y-auto p-5 sm:p-7 space-y-4">
-                    {/* Metadata Grid */}
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        {infoFields.map((field) => {
-                            const Icon = field.icon;
-                            return (
-                                <div
-                                    key={field.label}
-                                    className="flex items-start gap-3 rounded-2xl border border-gray-200/75 dark:border-[#2A2D35] bg-[#F4F7F5] dark:bg-[#0D0E12]/75 p-3.5 transition-colors hover:border-emerald-500/40 dark:hover:border-emerald-500/40"
-                                >
-                                    <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-100/90 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-400 shadow-xs">
-                                        <Icon size={17} />
+                            {/* Key-Value Details Grid */}
+                            <div className="mt-5 space-y-3 text-sm">
+                                <div className="grid grid-cols-[125px_1fr] sm:grid-cols-[135px_1fr] items-center gap-3">
+                                    <span className="flex items-center gap-2.5 text-gray-500 dark:text-slate-400 font-medium">
+                                        <Tag size={15} className="shrink-0 text-gray-400 dark:text-slate-400" />
+                                        Category
+                                    </span>
+                                    <span className="font-semibold text-gray-900 dark:text-slate-100 capitalize">
+                                        {activeItem.category || "General"}
+                                    </span>
+                                </div>
+
+                                {activeItem.brand && activeItem.brand !== "Unknown" && (
+                                    <div className="grid grid-cols-[125px_1fr] sm:grid-cols-[135px_1fr] items-center gap-3">
+                                        <span className="flex items-center gap-2.5 text-gray-500 dark:text-slate-400 font-medium">
+                                            <Tag size={15} className="shrink-0 text-gray-400 dark:text-slate-400" />
+                                            Brand
+                                        </span>
+                                        <span className="font-semibold text-gray-900 dark:text-slate-100">
+                                            {activeItem.brand}
+                                        </span>
                                     </div>
-                                    <div className="min-w-0">
-                                        <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                                            {field.label}
-                                        </p>
-                                        <p className="mt-0.5 text-sm font-semibold text-gray-900 dark:text-white break-words">
-                                            {field.value}
-                                        </p>
+                                )}
+
+                                {activeItem.color && activeItem.color !== "Unknown" && activeItem.color !== "Unspecified" && (
+                                    <div className="grid grid-cols-[125px_1fr] sm:grid-cols-[135px_1fr] items-center gap-3">
+                                        <span className="flex items-center gap-2.5 text-gray-500 dark:text-slate-400 font-medium">
+                                            <Palette size={15} className="shrink-0 text-gray-400 dark:text-slate-400" />
+                                            Color
+                                        </span>
+                                        <span className="font-semibold text-gray-900 dark:text-slate-100">
+                                            {activeItem.color}
+                                        </span>
+                                    </div>
+                                )}
+
+                                <div className="grid grid-cols-[125px_1fr] sm:grid-cols-[135px_1fr] items-center gap-3">
+                                    <span className="flex items-center gap-2.5 text-gray-500 dark:text-slate-400 font-medium">
+                                        <MapPin size={15} className="shrink-0 text-gray-400 dark:text-slate-400" />
+                                        {isFound ? "Found Location" : "Lost Location"}
+                                    </span>
+                                    <span className="font-semibold text-gray-900 dark:text-slate-100">
+                                        {activeItem.location || "Campus"}
+                                    </span>
+                                </div>
+
+                                <div className="grid grid-cols-[125px_1fr] sm:grid-cols-[135px_1fr] items-center gap-3">
+                                    <span className="flex items-center gap-2.5 text-gray-500 dark:text-slate-400 font-medium">
+                                        <CalendarDays size={15} className="shrink-0 text-gray-400 dark:text-slate-400" />
+                                        {isFound ? "Found Date" : "Lost Date"}
+                                    </span>
+                                    <span className="font-semibold text-gray-900 dark:text-slate-100">
+                                        {formatDisplayDate(activeItem.date)}
+                                    </span>
+                                </div>
+
+                                <div className="grid grid-cols-[125px_1fr] sm:grid-cols-[135px_1fr] items-start gap-3 pt-1">
+                                    <span className="flex items-center gap-2.5 text-gray-500 dark:text-slate-400 font-medium pt-2">
+                                        <FileText size={15} className="shrink-0 text-gray-400 dark:text-slate-400" />
+                                        Description
+                                    </span>
+                                    <div className="border-t border-gray-200 dark:border-slate-700/70 pt-2 text-gray-700 dark:text-slate-200 leading-relaxed">
+                                        {activeItem.description || "No additional description provided."}
                                     </div>
                                 </div>
-                            );
-                        })}
 
-                        {/* Item Status Card */}
-                        <div className="flex items-start gap-3 rounded-2xl border border-gray-200/75 dark:border-[#2A2D35] bg-[#F4F7F5] dark:bg-[#0D0E12]/75 p-3.5 sm:col-span-2 transition-colors hover:border-emerald-500/40 dark:hover:border-emerald-500/40">
-                            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-100/90 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-400 shadow-xs">
-                                <ShieldCheck size={17} />
+                                <div className="grid grid-cols-[125px_1fr] sm:grid-cols-[135px_1fr] items-center gap-3">
+                                    <span className="flex items-center gap-2.5 text-gray-500 dark:text-slate-400 font-medium">
+                                        <User size={15} className="shrink-0 text-gray-400 dark:text-slate-400" />
+                                        Reported By
+                                    </span>
+                                    <span className="font-semibold text-gray-900 dark:text-slate-100">
+                                        {reporterName}
+                                    </span>
+                                </div>
                             </div>
-                            <div className="min-w-0">
-                                <p className="text-[11px] font-semibold uppercase tracking-wider text-gray-500 dark:text-gray-400">
-                                    Item Status
+
+                            {/* Callout Box */}
+                            <div className="mt-5 flex items-center gap-3.5 rounded-2xl border border-blue-200/80 dark:border-slate-700/70 bg-blue-50/70 dark:bg-[#162038]/85 px-4 py-3.5">
+                                <Lightbulb size={20} className="shrink-0 text-amber-500 dark:text-amber-400" />
+                                <p className="text-xs sm:text-sm font-medium text-blue-900 dark:text-sky-300 leading-snug">
+                                    {isUnavailable
+                                        ? "This item has already been claimed or returned."
+                                        : isFound
+                                          ? "If this item belongs to you, please claim this item."
+                                          : "If you have found this item, please report a match."}
                                 </p>
-                                <span className={`mt-1 inline-block rounded-full px-3 py-1 text-xs font-bold ${getStatusBadge(normalizedStatus)}`}>
-                                    {normalizedStatus}
-                                </span>
+                            </div>
+
+                            {/* Action Buttons */}
+                            <div className="mt-6 flex flex-wrap items-center gap-3">
+                                {!isUnavailable && (
+                                    <button
+                                        type="button"
+                                        onClick={handleAction}
+                                        className="inline-flex items-center justify-center gap-2 rounded-full bg-[#1D63FF] hover:bg-[#1554E6] px-6 py-2.5 text-sm font-bold text-white shadow-lg shadow-blue-600/25 transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
+                                    >
+                                        {isFound ? <Handshake size={16} /> : <Flag size={16} />}
+                                        <span>{isFound ? "Claim This Item" : "Report a Match"}</span>
+                                    </button>
+                                )}
+
+                                <button
+                                    type="button"
+                                    onClick={requestClose}
+                                    className="inline-flex items-center justify-center gap-2 rounded-full border border-gray-300 dark:border-slate-500/70 bg-transparent hover:bg-gray-100 dark:hover:bg-white/10 px-6 py-2.5 text-sm font-semibold text-gray-700 dark:text-white transition-all duration-200 active:scale-[0.98] cursor-pointer"
+                                >
+                                    <X size={16} />
+                                    <span>Close</span>
+                                </button>
                             </div>
                         </div>
                     </div>
-
-                    {/* Description */}
-                    <div className="rounded-2xl border border-gray-200/75 dark:border-[#2A2D35] bg-[#F4F7F5] dark:bg-[#0D0E12]/75 p-4">
-                        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-900 dark:text-emerald-400 mb-2">
-                            <FileText size={15} />
-                            <span>Description</span>
-                        </div>
-                        <p className="text-sm leading-relaxed text-gray-700 dark:text-gray-300">
-                            {item.description || "No additional description provided."}
-                        </p>
-                    </div>
-
-                    {/* Privacy Notice */}
-                    <div className="rounded-2xl border border-emerald-200/80 dark:border-emerald-900/50 bg-emerald-50/90 dark:bg-emerald-950/35 p-3.5">
-                        <div className="flex items-center gap-2 text-xs font-bold text-emerald-950 dark:text-emerald-300">
-                            <Shield size={15} className="shrink-0 text-emerald-700 dark:text-emerald-400" />
-                            <span>Private Identifying Information</span>
-                        </div>
-                        <p className="mt-1.5 text-xs leading-relaxed text-gray-600 dark:text-gray-300">
-                            Additional identifying details are kept private for ownership verification and are only accessible to authorized administrators.
-                        </p>
-                    </div>
-
-                    {/* Status-Specific Notices */}
-                    {normalizedStatus.toLowerCase() === "lost" && (
-                        <div className="flex items-start gap-2.5 rounded-2xl border border-rose-200/80 dark:border-rose-900/40 bg-rose-50/90 dark:bg-rose-950/35 p-3.5 text-xs leading-relaxed text-rose-800 dark:text-rose-300">
-                            <Info size={15} className="shrink-0 mt-0.5" />
-                            <p>
-                                This item has been reported as lost. You can check the found items section for possible matches.
-                            </p>
-                        </div>
-                    )}
-
-                    {isClaimed && (
-                        <div className="flex items-start gap-2.5 rounded-2xl border border-amber-200/80 dark:border-amber-900/40 bg-amber-50/90 dark:bg-amber-950/35 p-3.5 text-xs leading-relaxed text-amber-800 dark:text-amber-300">
-                            <Info size={15} className="shrink-0 mt-0.5" />
-                            <p>
-                                This item has already been claimed and is awaiting or has completed the recovery process.
-                            </p>
-                        </div>
-                    )}
-                </div>
-
-                {/* Footer Actions */}
-                <div className="flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-3 border-t border-gray-200/75 dark:border-[#2A2D35] bg-[#F4F7F5]/90 dark:bg-[#0F1117] px-5 py-4 sm:px-7">
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className="inline-flex items-center justify-center rounded-xl border border-gray-300 dark:border-[#2A2D35] bg-white dark:bg-[#181A20] px-5 py-2.5 text-sm font-semibold text-gray-700 dark:text-gray-200 transition-all duration-200 hover:bg-gray-100 dark:hover:bg-[#22252E] active:scale-[0.98] cursor-pointer"
-                    >
-                        Close
-                    </button>
-
-                    {!isClaimed && (
-                        <button
-                            type="button"
-                            onClick={handleAction}
-                            className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-800 dark:bg-emerald-600 px-5 py-2.5 text-sm font-bold text-white shadow-md shadow-emerald-900/15 dark:shadow-black/30 transition-all duration-200 hover:bg-emerald-900 dark:hover:bg-emerald-500 hover:-translate-y-0.5 active:scale-[0.98] cursor-pointer"
-                        >
-                            <Handshake size={16} />
-                            {isFound ? "Claim this item" : "Report Found Match"}
-                        </button>
-                    )}
                 </div>
             </div>
 
             <AuthRequiredModal
                 isOpen={showAuthModal}
                 onClose={() => setShowAuthModal(false)}
-                actionLabel={isFound ? "claim this item" : "report a found match"}
+                actionLabel={isFound ? "claim this item" : "report a match"}
             />
-        </div>
+        </div>,
+        document.body
     );
 }

@@ -129,3 +129,244 @@ body.sidebar-open {
   animation: bell-ring 0.6s ease-in-out;
   transform-origin: 50% 0%;
 }
+
+/* Progressive left-to-right electric-blue/blue-purple navigation hover sweep */
+.nav-sweep-btn {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  transition: color 300ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 300ms cubic-bezier(0.22, 1, 0.36, 1),
+              scale 280ms cubic-bezier(0.22, 1, 0.36, 1),
+              translate 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nav-sweep-btn::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(90deg, #2563eb 0%, #4f46e5 55%, #7c3aed 100%);
+  clip-path: inset(0 100% 0 0);
+  opacity: 0.94;
+  transition: clip-path 360ms cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 280ms ease;
+}
+
+.dark .nav-sweep-btn::before,
+html.dark .nav-sweep-btn::before {
+  background: linear-gradient(90deg, #3b82f6 0%, #6366f1 55%, #8b5cf6 100%);
+}
+
+.nav-sweep-btn:hover::before,
+.nav-sweep-btn:focus-visible::before,
+.nav-sweep-btn.nav-sweep-active::before {
+  clip-path: inset(0 0% 0 0);
+  opacity: 1;
+}
+
+.nav-sweep-btn:hover,
+.nav-sweep-btn:focus-visible {
+  color: #ffffff;
+  scale: 1.02;
+  translate: 0 -1.5px;
+  box-shadow: 0 10px 22px -6px rgba(79, 70, 229, 0.45);
+}
+
+.nav-sweep-btn.nav-sweep-active {
+  color: #ffffff;
+  box-shadow: 0 8px 20px -6px rgba(79, 70, 229, 0.45);
+}
+
+.nav-sweep-btn:active {
+  scale: 0.975;
+  translate: 0 0px;
+}
+
+.dark .nav-sweep-btn:hover,
+.dark .nav-sweep-btn:focus-visible,
+.dark .nav-sweep-btn.nav-sweep-active,
+html.dark .nav-sweep-btn:hover,
+html.dark .nav-sweep-btn:focus-visible,
+html.dark .nav-sweep-btn.nav-sweep-active {
+  color: #ffffff;
+  box-shadow: 0 10px 24px -6px rgba(99, 102, 241, 0.52);
+}
+
+.nav-sweep-btn svg {
+  transition: transform 300ms cubic-bezier(0.22, 1, 0.36, 1),
+              color 300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.nav-sweep-btn:hover svg,
+.nav-sweep-btn.nav-sweep-active svg {
+  color: #ffffff;
+}
+
+.nav-sweep-btn:hover svg {
+  transform: translateX(2px) scale(1.08);
+}
+
+/* ============================================================================
+   Application-Wide Coordinated Dual Button Animation System
+   A) Progressive left-to-right gradient sweep (::before clip-path 0% -> 100%)
+   B) Responsive container lift, scale, shadow, border, icon, & active press
+   Zero-specificity :where() preserves Tailwind layout utilities (.absolute, etc.)
+   ============================================================================ */
+:where(button:not(.nav-sweep-btn):not([data-no-btn-anim]), .btn-dynamic) {
+  position: relative;
+  isolation: isolate;
+  transition: scale 280ms cubic-bezier(0.22, 1, 0.36, 1),
+              translate 280ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 280ms ease,
+              color 240ms ease,
+              background-color 240ms ease;
+}
+
+:where(button:not(.nav-sweep-btn):not([data-no-btn-anim]):not([data-no-sweep]), .btn-dynamic)::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(37, 99, 235, 0.14) 0%, rgba(79, 70, 229, 0.20) 55%, rgba(124, 58, 237, 0.16) 100%);
+  clip-path: inset(0 100% 0 0);
+  opacity: 0;
+  transition: clip-path 330ms cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 240ms ease;
+}
+
+:where(html.dark button:not(.nav-sweep-btn):not([data-no-btn-anim]):not([data-no-sweep]), html.dark .btn-dynamic)::before {
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.22) 0%, rgba(99, 102, 241, 0.28) 55%, rgba(139, 92, 246, 0.24) 100%);
+}
+
+/* Solid Primary / Blue buttons */
+:where(button:not(.nav-sweep-btn):not([data-no-sweep])[class*="bg-blue-"], button:not(.nav-sweep-btn):not([data-no-sweep])[class*="bg-[#1D63FF]"], .btn-dynamic[class*="bg-blue-"], .btn-dynamic[class*="bg-[#1D63FF]"])::before {
+  background: linear-gradient(90deg, #3b82f6 0%, #2563eb 50%, #4f46e5 100%);
+}
+
+/* Solid Emerald / Teal / Brand Green buttons */
+:where(button:not(.nav-sweep-btn):not([data-no-sweep])[class*="bg-emerald-"], button:not(.nav-sweep-btn):not([data-no-sweep])[class*="bg-teal-"], button:not(.nav-sweep-btn):not([data-no-sweep])[class*="bg-[#2D5A46]"], button:not(.nav-sweep-btn):not([data-no-sweep])[class*="from-emerald-"], .btn-dynamic[class*="bg-emerald-"], .btn-dynamic[class*="bg-[#2D5A46]"])::before {
+  background: linear-gradient(90deg, #10b981 0%, #059669 50%, #0d9488 100%);
+}
+
+/* Solid Danger / Red / Rose buttons */
+:where(button:not(.nav-sweep-btn):not([data-no-sweep])[class*="bg-red-"], button:not(.nav-sweep-btn):not([data-no-sweep])[class*="bg-rose-"], button:not(.nav-sweep-btn):not([data-no-sweep])[class*="from-rose-"], button:not(.nav-sweep-btn):not([data-no-sweep])[class*="from-red-"], .btn-dynamic[class*="bg-red-"], .btn-dynamic[class*="bg-rose-"])::before {
+  background: linear-gradient(90deg, #f43f5e 0%, #e11d48 50%, #dc2626 100%);
+}
+
+/* Solid Warning / Amber / Orange buttons */
+:where(button:not(.nav-sweep-btn):not([data-no-sweep])[class*="bg-amber-"], button:not(.nav-sweep-btn):not([data-no-sweep])[class*="bg-orange-"], .btn-dynamic[class*="bg-amber-"])::before {
+  background: linear-gradient(90deg, #fbbf24 0%, #f59e0b 50%, #ea580c 100%);
+}
+
+/* Subtle / Outlined / Ghost Semantic Overrides (placed after solid rules so light tints keep crisp contrast) */
+:where(button:not(.nav-sweep-btn):not([data-no-sweep])[class*="text-emerald-"], button:not(.nav-sweep-btn):not([data-no-sweep])[class*="bg-emerald-50"], button:not(.nav-sweep-btn):not([data-no-sweep])[class*="bg-emerald-100"], button:not(.nav-sweep-btn):not([data-no-sweep])[class*="bg-emerald-950"], button:not(.nav-sweep-btn):not([data-no-sweep])[class*="bg-[#E9F0E6]"])::before {
+  background: linear-gradient(90deg, rgba(16, 185, 129, 0.16) 0%, rgba(5, 150, 105, 0.22) 55%, rgba(13, 148, 136, 0.18) 100%);
+}
+
+:where(button:not(.nav-sweep-btn):not([data-no-sweep])[class*="text-red-"], button:not(.nav-sweep-btn):not([data-no-sweep])[class*="text-rose-"], button:not(.nav-sweep-btn):not([data-no-sweep])[class*="bg-red-50"], button:not(.nav-sweep-btn):not([data-no-sweep])[class*="bg-rose-50"], button:not(.nav-sweep-btn):not([data-no-sweep])[class*="bg-red-950"], button:not(.nav-sweep-btn):not([data-no-sweep])[class*="bg-rose-950"])::before {
+  background: linear-gradient(90deg, rgba(244, 63, 94, 0.16) 0%, rgba(225, 29, 72, 0.22) 55%, rgba(220, 38, 38, 0.18) 100%);
+}
+
+:where(button:not(.nav-sweep-btn):not([data-no-sweep])[class*="text-blue-"], button:not(.nav-sweep-btn):not([data-no-sweep])[class*="bg-blue-50"], button:not(.nav-sweep-btn):not([data-no-sweep])[class*="bg-blue-950"])::before {
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.16) 0%, rgba(37, 99, 235, 0.22) 55%, rgba(99, 102, 241, 0.18) 100%);
+}
+
+:where(button:not(.nav-sweep-btn):not([data-no-sweep])[class*="text-amber-"], button:not(.nav-sweep-btn):not([data-no-sweep])[class*="bg-amber-50"], button:not(.nav-sweep-btn):not([data-no-sweep])[class*="bg-amber-950"])::before {
+  background: linear-gradient(90deg, rgba(251, 191, 36, 0.18) 0%, rgba(245, 158, 11, 0.24) 55%, rgba(234, 88, 12, 0.18) 100%);
+}
+
+/* Note: Solid buttons that happen to combine bg-emerald-800 with group-hover/text-white stay vivid if text-white is present */
+:where(button:not(.nav-sweep-btn):not([data-no-sweep])[class*="text-white"][class*="bg-emerald-"], .btn-dynamic[class*="text-white"][class*="bg-emerald-"])::before {
+  background: linear-gradient(90deg, #10b981 0%, #059669 50%, #0d9488 100%);
+}
+
+:where(button:not(.nav-sweep-btn):not([data-no-sweep])[class*="text-white"][class*="bg-red-"], button:not(.nav-sweep-btn):not([data-no-sweep])[class*="text-white"][class*="bg-rose-"], .btn-dynamic[class*="text-white"][class*="bg-red-"], .btn-dynamic[class*="text-white"][class*="bg-rose-"])::before {
+  background: linear-gradient(90deg, #f43f5e 0%, #e11d48 50%, #dc2626 100%);
+}
+
+:where(button:not(.nav-sweep-btn):not([data-no-sweep])[class*="text-white"][class*="bg-blue-"], button:not(.nav-sweep-btn):not([data-no-sweep])[class*="text-white"][class*="bg-[#1D63FF]"], .btn-dynamic[class*="text-white"][class*="bg-blue-"], .btn-dynamic[class*="text-white"][class*="bg-[#1D63FF]"])::before {
+  background: linear-gradient(90deg, #3b82f6 0%, #2563eb 50%, #4f46e5 100%);
+}
+
+/* Hover / Focus Expand + Container Lift, Scale & Depth */
+:where(button:not(.nav-sweep-btn):not([data-no-btn-anim]):not([data-no-sweep]):not(:disabled):not([aria-disabled="true"]), .btn-dynamic):hover::before,
+:where(button:not(.nav-sweep-btn):not([data-no-btn-anim]):not([data-no-sweep]):not(:disabled):not([aria-disabled="true"]), .btn-dynamic):focus-visible::before {
+  clip-path: inset(0 0% 0 0);
+  opacity: 1;
+}
+
+:where(button:not(.nav-sweep-btn):not([data-no-btn-anim]):not(.absolute):not(:disabled):not([aria-disabled="true"]), .btn-dynamic:not(.absolute)):hover {
+  scale: 1.025;
+  translate: 0 -2px;
+  box-shadow: 0 10px 24px -8px rgba(15, 23, 42, 0.22);
+}
+
+:where(html.dark button:not(.nav-sweep-btn):not([data-no-btn-anim]):not(.absolute):not(:disabled):not([aria-disabled="true"]), html.dark .btn-dynamic:not(.absolute)):hover {
+  box-shadow: 0 12px 26px -8px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(255, 255, 255, 0.08);
+}
+
+/* Absolute utility buttons (eye toggles, corner close icons) scale cleanly without shifting transform alignment */
+:where(button.absolute:not([data-no-btn-anim]):not(:disabled)):hover {
+  scale: 1.08;
+}
+
+/* Icon responsiveness inside active/hovered buttons (skip spinners) */
+:where(button:not(.nav-sweep-btn):not([data-no-btn-anim]):not(:disabled):not([aria-disabled="true"]), .btn-dynamic) svg:not(.animate-spin) {
+  transition: scale 280ms cubic-bezier(0.22, 1, 0.36, 1),
+              translate 280ms cubic-bezier(0.22, 1, 0.36, 1),
+              color 240ms ease;
+}
+
+:where(button:not(.nav-sweep-btn):not([data-no-btn-anim]):not(:disabled):not([aria-disabled="true"]), .btn-dynamic):hover svg:not(.animate-spin) {
+  scale: 1.1;
+  translate: 1px 0;
+}
+
+/* Active Press-Down Feedback */
+:where(button:not(.nav-sweep-btn):not([data-no-btn-anim]):not(.absolute):not(:disabled):not([aria-disabled="true"]), .btn-dynamic:not(.absolute)):active {
+  scale: 0.975;
+  translate: 0 0px;
+  transition-duration: 120ms;
+}
+
+:where(button.absolute:not([data-no-btn-anim]):not(:disabled)):active {
+  scale: 0.94;
+  transition-duration: 120ms;
+}
+
+/* Disabled State Guard */
+:where(button:disabled, button[aria-disabled="true"]) {
+  cursor: not-allowed;
+}
+
+:where(button:disabled, button[aria-disabled="true"])::before {
+  clip-path: inset(0 100% 0 0) !important;
+  opacity: 0 !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-sweep-btn::before,
+  :where(button:not(.nav-sweep-btn):not([data-no-btn-anim]):not([data-no-sweep]), .btn-dynamic)::before {
+    clip-path: inset(0 0% 0 0);
+    opacity: 0;
+    transition: opacity 150ms ease;
+  }
+  .nav-sweep-btn:hover::before,
+  .nav-sweep-btn:focus-visible::before,
+  .nav-sweep-btn.nav-sweep-active::before,
+  :where(button:not(.nav-sweep-btn):not([data-no-btn-anim]):not([data-no-sweep]):not(:disabled), .btn-dynamic):hover::before {
+    opacity: 1;
+  }
+  .nav-sweep-btn:hover,
+  :where(button:not(.nav-sweep-btn):not([data-no-btn-anim]):not(:disabled), .btn-dynamic):hover,
+  :where(button:not(.nav-sweep-btn):not([data-no-btn-anim]):not(:disabled), .btn-dynamic):active {
+    scale: 1;
+    translate: 0 0;
+  }
+}

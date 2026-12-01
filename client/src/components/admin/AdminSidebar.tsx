@@ -139,20 +139,20 @@ export default function AdminSidebar({
                                     end={path === "/admin"}
                                     onClick={onClose}
                                     className={({ isActive }) =>
-                                        `group flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-all duration-150 ${
+                                        `nav-sweep-btn group flex w-full items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium ${
                                             isActive
-                                                ? "bg-emerald-600 text-white shadow-xs font-semibold"
-                                                : "text-[#6B7280] dark:text-[#9CA3AF] hover:bg-emerald-50 dark:hover:bg-emerald-950/30 hover:text-emerald-700 dark:hover:text-emerald-400"
+                                                ? "nav-sweep-active text-white font-semibold"
+                                                : "text-[#6B7280] dark:text-[#9CA3AF]"
                                         }`
                                     }
                                 >
                                     {({ isActive }) => (
                                         <>
                                             <div
-                                                className={`rounded-lg p-0.5 transition-colors ${
+                                                className={`rounded-lg p-0.5 transition-colors duration-300 ${
                                                     isActive
                                                         ? "text-white"
-                                                        : "text-[#6B7280] dark:text-[#9CA3AF] group-hover:text-emerald-600 dark:group-hover:text-emerald-400"
+                                                        : "text-[#6B7280] dark:text-[#9CA3AF] group-hover:text-white"
                                                 }`}
                                             >
                                                 <Icon size={17} />

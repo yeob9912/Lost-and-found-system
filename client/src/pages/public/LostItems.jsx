@@ -2,6 +2,7 @@ import Navbar from '../../components/common/Navbar';
 import Footer from '../../components/common/Footer';
 import { formatDisplayDate } from '../../components/common/ItemDetails';
 import ItemDetailsModal from '../../components/common/ItemDetailsModal';
+import AnimatedModal from '../../components/common/AnimatedModal';
 import AuthRequiredModal from '../../components/common/AuthRequiredModal';
 import { getCurrentUser, getToken, verifySession } from '../../services/authService';
 
@@ -172,6 +173,7 @@ const LostItems = () => {
                             description: it.description,
                             image: it.image || 'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=900',
                             status: it.status === 'match_found' ? 'Match Found' : it.status === 'returned' ? 'Returned' : 'Lost',
+                            reportedBy: it.reportedBy?.fullName || (typeof it.reportedBy === 'string' ? it.reportedBy : 'ASTU Student'),
                         }));
                         setItems(normalized);
                     }
@@ -282,24 +284,24 @@ const LostItems = () => {
                             have been reported by someone.
                         </p>
 
-                        <div className="mt-5 flex flex-wrap items-center gap-2.5">
-
-                            <a
-                                href="#browse-items"
-                                className="flex items-center gap-2 rounded-lg bg-white px-4.5 py-2 sm:px-5 sm:py-2.5 rounded-xl text-xs sm:text-sm font-bold text-emerald-900 transition hover:bg-emerald-50 shadow-sm"
-                            >
-                                <Search size={16} />
-                                Search Items
-                            </a>
+                        <div className="mt-5 flex flex-wrap items-center gap-3">
 
                             <button
                                 type="button"
                                 onClick={handleOpenReportModal}
-                                className="flex items-center gap-2 rounded-xl border border-red-300/50 bg-red-600 px-4.5 py-2 sm:px-5 sm:py-2.5 text-xs sm:text-sm font-bold text-white transition hover:bg-red-700 shadow-sm"
+                                className="group inline-flex items-center gap-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-600 border border-rose-400/40 px-5 py-2.5 sm:px-6 sm:py-3 text-xs sm:text-sm font-bold text-white shadow-lg shadow-rose-950/30 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-rose-600/30 active:scale-[0.97] cursor-pointer"
                             >
-                                <PlusCircle size={16} />
-                                Report a Lost Item
+                                <PlusCircle size={17} className="transition-transform duration-300 group-hover:rotate-90" />
+                                <span>Report Lost Item</span>
                             </button>
+
+                            <a
+                                href="#browse-items"
+                                className="btn-dynamic inline-flex items-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-700/60 px-5 py-2.5 sm:px-6 sm:py-3 text-xs sm:text-sm font-semibold text-white"
+                            >
+                                <Search size={16} />
+                                <span>Search Items</span>
+                            </a>
 
                         </div>
                     </div>
@@ -542,60 +544,23 @@ const LostItems = () => {
                     </div>
                 )}
 
-                {/* ================= REPORT CTA ================= */}
-
-                <section className="mt-16 overflow-hidden rounded-2xl bg-emerald-800">
-
-                    <div className="flex flex-col items-center justify-between gap-8 px-6 py-10 text-center md:flex-row md:px-12 md:text-left">
-
-                        <div className="max-w-xl">
-
-                            <div className="mb-3 inline-flex items-center gap-2 text-sm font-semibold text-emerald-300">
-                                <AlertCircle size={17} />
-                                YOUR ITEM IS STILL MISSING?
-                            </div>
-
-                            <h2 className="text-2xl font-extrabold text-white sm:text-3xl">
-                                Report Your Lost Item
-                            </h2>
-
-                            <p className="mt-3 text-sm leading-6 text-emerald-100">
-                                Submit a lost item report with its image and details.
-                                Help the ASTU community recognize and return your
-                                belongings.
-                            </p>
-
-                        </div>
-
-                        <button
-                            type="button"
-                            onClick={handleOpenReportModal}
-                            className="flex shrink-0 items-center gap-2 rounded-xl bg-white px-6 py-3.5 font-bold text-emerald-800 shadow-sm transition hover:bg-emerald-50"
-                        >
-                            Report a Lost Item
-                            <ArrowRight size={18} />
-                        </button>
-
-                    </div>
-                </section>
-
             </main>
             {/* ================= LOST ITEM REPORT MODAL ================= */}
-            {showReportModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
-                    <div className="relative w-full max-w-3xl my-8">
-                        <LostItemForm
-                            isModal
-                            onCancel={() => setShowReportModal(false)}
-                            onSuccess={(newItem) => {
-                                setShowReportModal(false);
-                                setSuccessBanner(`Your lost item "${newItem.name}" has been submitted and is awaiting admin approval.`);
-                                setTimeout(() => setSuccessBanner(""), 6000);
-                            }}
-                        />
-                    </div>
-                </div>
-            )}
+            <AnimatedModal
+                isOpen={showReportModal}
+                onClose={() => setShowReportModal(false)}
+                ariaLabel="Report Lost Item"
+            >
+                <LostItemForm
+                    isModal
+                    onCancel={() => setShowReportModal(false)}
+                    onSuccess={(newItem) => {
+                        setShowReportModal(false);
+                        setSuccessBanner(`Your lost item "${newItem.name}" has been submitted and is awaiting admin approval.`);
+                        setTimeout(() => setSuccessBanner(""), 6000);
+                    }}
+                />
+            </AnimatedModal>
 
             {/* ================= SUCCESS BANNER ================= */}
             {successBanner && (

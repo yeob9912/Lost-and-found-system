@@ -44,14 +44,19 @@ const resolveNotificationLink = (
     const entity = (relatedEntityType || "").toLowerCase();
 
     if (role === "admin") {
+        if (t.includes("CONTACT") || entity === "message") return "/admin/messages";
+        if (t.includes("ABUSE") || entity === "abusereport") return "/admin/abuse-reports";
         if (t.includes("LOST") || entity === "lostitem") return "/admin/lost-items";
         if (t.includes("FOUND_ITEM") || entity === "founditem") return "/admin/found-items";
-        if (t.includes("CLAIM") || t.includes("VERIFICATION") || entity === "claim") return "/admin/claims";
+        if (t.includes("CLAIM") || t.includes("VERIFICATION") || t.includes("MATCH") || entity === "claim" || entity === "foundmatch") return "/admin/claims";
         if (t.includes("USER") || entity === "user") return "/admin/users";
         return "/admin";
     }
 
-    if (t.includes("CLAIM") || t.includes("VERIFICATION") || entity === "claim") {
+    if (t.includes("CONTACT") || entity === "message") {
+        return "/contact";
+    }
+    if (t.includes("CLAIM") || t.includes("VERIFICATION") || t.includes("MATCH") || entity === "claim" || entity === "foundmatch") {
         return "/my-claims";
     }
     if (t.includes("LOST") || t.includes("FOUND") || entity === "lostitem" || entity === "founditem") {

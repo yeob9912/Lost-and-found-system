@@ -6,6 +6,7 @@ import Claim from "../models/Claim";
 import User from "../models/User";
 import Notification from "../models/Notification";
 import cloudinary from "../config/cloudinary";
+import { logActivity } from "../utils/logActivity";
 
 interface AuthRequest extends Request {
     user?: {
@@ -481,14 +482,22 @@ export const deleteFoundItem = async (
             });
         }
 
-        if (item.status === "returned") {
+        if (!isAdmin(req) && item.status === "returned") {
             return res.status(400).json({
                 message: "A returned item cannot be deleted.",
             });
         }
 
+        await Claim.deleteMany({ foundItem: item._id });
         await deleteCloudinaryImage(item.imagePublicId);
         await item.deleteOne();
+
+        await logActivity({
+            actorId: userId,
+            action: `Deleted found item report "${item.name}"`,
+            module: "Found Items",
+            type: "Delete",
+        });
 
         return res.status(200).json({
             message: "Found-item report deleted successfully.",
@@ -536,7 +545,8 @@ export const getAllFoundItemReports = async (
         const items = await FoundItem.find(filter)
             .populate("reportedBy", "fullName email studentId")
             .populate("reviewedBy", "fullName email")
-            .populate("returnedTo", "fullName email")
+            .populate("returnedBy", "fullName email")
+            .populate("returnedTo", "fullName email studentId")
             .sort({ createdAt: -1 });
 
         return res.status(200).json({ success: true, items });
@@ -737,6 +747,9 @@ export const confirmFoundItemReturn = async (
                 resolvedReturnedTo = approvedClaim.claimedBy.toString();
                 if (approvedClaim.status === "approved") {
                     approvedClaim.status = "completed";
+                    approvedClaim.completedBy = new mongoose.Types.ObjectId(adminId);
+                    approvedClaim.completedAt = new Date();
+                    approvedClaim.returnNotes = returnNotes?.trim() || "";
                     await approvedClaim.save();
                 }
             }
@@ -758,6 +771,13 @@ export const confirmFoundItemReturn = async (
         item.returnNotes = returnNotes?.trim() || "";
 
         await item.save();
+
+        await logActivity({
+            actorId: adminId,
+            action: `Confirmed physical return of found item "${item.name}"`,
+            module: "Found Items",
+            type: "Resolve",
+        });
 
         if (resolvedReturnedTo) {
             await sendNotification(

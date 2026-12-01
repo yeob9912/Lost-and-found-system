@@ -17,14 +17,20 @@ export type NotificationType =
     | "CLAIM_REJECTED"
     | "VERIFICATION_REQUESTED"
     | "VERIFICATION_RESPONSE_SUBMITTED"
-    | "ITEM_RETURNED";
+    | "ITEM_RETURNED"
+    | "ABUSE_REPORT_SUBMITTED"
+    | "ABUSE_REPORT_UPDATED"
+    | "CONTACT_MESSAGE_RECEIVED"
+    | "CONTACT_MESSAGE_REPLIED";
 
 export type RelatedEntityType =
     | "User"
     | "LostItem"
     | "FoundItem"
     | "FoundMatch"
-    | "Claim";
+    | "Claim"
+    | "AbuseReport"
+    | "Message";
 
 export interface INotification extends Document {
     recipient: mongoose.Types.ObjectId;
@@ -84,12 +90,16 @@ const notificationSchema = new Schema<INotification>(
                 "VERIFICATION_REQUESTED",
                 "VERIFICATION_RESPONSE_SUBMITTED",
                 "ITEM_RETURNED",
+                "ABUSE_REPORT_SUBMITTED",
+                "ABUSE_REPORT_UPDATED",
+                "CONTACT_MESSAGE_RECEIVED",
+                "CONTACT_MESSAGE_REPLIED",
             ],
         },
 
         relatedEntityType: {
             type: String,
-            enum: ["User", "LostItem", "FoundItem", "FoundMatch", "Claim"],
+            enum: ["User", "LostItem", "FoundItem", "FoundMatch", "Claim", "AbuseReport", "Message"],
         },
 
         relatedEntityId: {

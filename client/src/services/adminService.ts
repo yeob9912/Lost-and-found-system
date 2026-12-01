@@ -65,6 +65,8 @@ export const confirmLostReturn = (id: string, payload?: { returnedTo?: string; r
         method: "PATCH",
         body: JSON.stringify(payload || {}),
     });
+export const deleteAdminLostItem = (id: string) =>
+    apiFetch(`/lost-items/admin/${id}`, { method: "DELETE" });
 
 // ─── Found Items ──────────────────────────────────────────────────────────────
 export const fetchAdminFoundItems = (params?: Record<string, string>) => {
@@ -83,6 +85,8 @@ export const confirmFoundReturn = (id: string, payload?: { returnedTo?: string; 
         method: "PATCH",
         body: JSON.stringify(payload || {}),
     });
+export const deleteAdminFoundItem = (id: string) =>
+    apiFetch(`/found-items/admin/${id}`, { method: "DELETE" });
 
 // ─── Claims ───────────────────────────────────────────────────────────────────
 export const fetchAdminClaims = (params?: Record<string, string>) => {
@@ -91,12 +95,82 @@ export const fetchAdminClaims = (params?: Record<string, string>) => {
 };
 export const approveClaim = (id: string) =>
     apiFetch(`/claims/admin/${id}/approve`, { method: "PATCH" });
-export const rejectClaim = (id: string) =>
-    apiFetch(`/claims/admin/${id}/reject`, { method: "PATCH" });
-export const requestVerification = (id: string) =>
-    apiFetch(`/claims/admin/${id}/request-verification`, { method: "PATCH" });
-export const completeClaim = (id: string) =>
-    apiFetch(`/claims/admin/${id}/complete`, { method: "PATCH" });
+export const rejectClaim = (id: string, reason: string) =>
+    apiFetch(`/claims/admin/${id}/reject`, {
+        method: "PATCH",
+        body: JSON.stringify({ reason }),
+    });
+export const requestVerification = (id: string, message: string) =>
+    apiFetch(`/claims/admin/${id}/request-verification`, {
+        method: "PATCH",
+        body: JSON.stringify({ message }),
+    });
+export const completeClaim = (id: string, returnNotes?: string) =>
+    apiFetch(`/claims/admin/${id}/complete`, {
+        method: "PATCH",
+        body: JSON.stringify(returnNotes ? { returnNotes } : {}),
+    });
+
+// ─── Abuse Reports ────────────────────────────────────────────────────────────
+export const fetchAbuseReports = (params?: Record<string, string>) => {
+    const qs = params ? "?" + new URLSearchParams(params).toString() : "";
+    return apiFetch(`/abuse-reports/admin${qs}`);
+};
+export const updateAbuseReportStatus = (id: string, status: string, resolutionNote?: string) =>
+    apiFetch(`/abuse-reports/admin/${id}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ status, ...(resolutionNote !== undefined ? { resolutionNote } : {}) }),
+    });
+export const deleteAbuseReport = (id: string) =>
+    apiFetch(`/abuse-reports/admin/${id}`, { method: "DELETE" });
+
+// ─── Categories ───────────────────────────────────────────────────────────────
+export const fetchCategories = () => apiFetch("/admin/categories");
+export const createCategory = (data: { name: string; description: string }) =>
+    apiFetch("/admin/categories", { method: "POST", body: JSON.stringify(data) });
+export const updateCategory = (id: string, data: { name: string; description: string }) =>
+    apiFetch(`/admin/categories/${id}`, { method: "PATCH", body: JSON.stringify(data) });
+export const deleteCategory = (id: string) =>
+    apiFetch(`/admin/categories/${id}`, { method: "DELETE" });
+
+// ─── Locations ────────────────────────────────────────────────────────────────
+export const fetchLocations = () => apiFetch("/admin/locations");
+export const createLocation = (data: { name: string; description: string }) =>
+    apiFetch("/admin/locations", { method: "POST", body: JSON.stringify(data) });
+export const updateLocation = (id: string, data: { name: string; description: string }) =>
+    apiFetch(`/admin/locations/${id}`, { method: "PATCH", body: JSON.stringify(data) });
+export const deleteLocation = (id: string) =>
+    apiFetch(`/admin/locations/${id}`, { method: "DELETE" });
+
+// ─── Activity Logs ────────────────────────────────────────────────────────────
+export const fetchActivityLogs = (params?: Record<string, string>) => {
+    const qs = params ? "?" + new URLSearchParams(params).toString() : "";
+    return apiFetch(`/admin/activity-logs${qs}`);
+};
+export const deleteActivityLog = (id: string) =>
+    apiFetch(`/admin/activity-logs/${id}`, { method: "DELETE" });
+
+// ─── Contact Messages ─────────────────────────────────────────────────────────
+export const fetchContactMessages = (params?: Record<string, string>) => {
+    const qs = params ? "?" + new URLSearchParams(params).toString() : "";
+    return apiFetch(`/contact/admin${qs}`);
+};
+export const replyToContactMessage = (
+    id: string,
+    reply: string,
+    status: "Replied" | "Resolved" = "Replied"
+) =>
+    apiFetch(`/contact/admin/${id}/reply`, {
+        method: "PATCH",
+        body: JSON.stringify({ reply, status }),
+    });
+export const updateContactMessageStatus = (id: string, status: string) =>
+    apiFetch(`/contact/admin/${id}/status`, {
+        method: "PATCH",
+        body: JSON.stringify({ status }),
+    });
+export const deleteContactMessage = (id: string) =>
+    apiFetch(`/contact/admin/${id}`, { method: "DELETE" });
 
 // ─── Notifications ────────────────────────────────────────────────────────────
 export const fetchNotifications = () => apiFetch("/notifications");

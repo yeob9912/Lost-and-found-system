@@ -84,6 +84,14 @@ router.patch(
     confirmLostItemReturn
 );
 
+// Admin: delete any lost item report
+router.delete(
+    "/admin/:id",
+    protect,
+    adminOnly,
+    deleteLostItem
+);
+
 // Get one approved public item
 router.get("/:id", getLostItemById);
 

@@ -12,10 +12,12 @@ import {
     Lightbulb,
     Flag,
     Handshake,
+    ShieldAlert,
 } from "lucide-react";
 import { getCurrentUser, getToken } from "../../services/authService";
 import { formatDisplayDate } from "./ItemDetails";
 import AuthRequiredModal from "./AuthRequiredModal";
+import ReportAbuseModal from "./ReportAbuseModal";
 
 export interface ModalItem {
     id?: string | number;
@@ -44,6 +46,8 @@ export default function ItemDetailsModal({ item, onClose }: ItemDetailsModalProp
     const [activeItem, setActiveItem] = useState<ModalItem | null>(item);
     const [isVisible, setIsVisible] = useState(false);
     const [showAuthModal, setShowAuthModal] = useState(false);
+    const [authActionLabel, setAuthActionLabel] = useState("claim this item");
+    const [showAbuseModal, setShowAbuseModal] = useState(false);
 
     useEffect(() => {
         if (item) {
@@ -63,6 +67,7 @@ export default function ItemDetailsModal({ item, onClose }: ItemDetailsModalProp
             const timer = window.setTimeout(() => {
                 setActiveItem(null);
                 setShowAuthModal(false);
+                setShowAbuseModal(false);
             }, EXIT_DURATION_MS);
             return () => window.clearTimeout(timer);
         }
@@ -79,7 +84,7 @@ export default function ItemDetailsModal({ item, onClose }: ItemDetailsModalProp
         if (!activeItem) return;
 
         const handleKeyDown = (e: KeyboardEvent) => {
-            if (e.key === "Escape" && !showAuthModal) {
+            if (e.key === "Escape" && !showAuthModal && !showAbuseModal) {
                 requestClose();
             }
         };
@@ -92,7 +97,7 @@ export default function ItemDetailsModal({ item, onClose }: ItemDetailsModalProp
             document.body.style.overflow = previousOverflow;
             window.removeEventListener("keydown", handleKeyDown);
         };
-    }, [activeItem, showAuthModal]);
+    }, [activeItem, showAuthModal, showAbuseModal]);
 
     if (!activeItem || typeof document === "undefined") return null;
 
@@ -111,12 +116,24 @@ export default function ItemDetailsModal({ item, onClose }: ItemDetailsModalProp
         const mode = isFound ? "claim" : "match";
 
         if (!user || !token) {
+            setAuthActionLabel(isFound ? "claim this item" : "report a match");
             setShowAuthModal(true);
             return;
         }
 
         onClose();
         navigate("/claim", { state: { item: activeItem, mode } });
+    };
+
+    const handleReportAbuse = () => {
+        const user = getCurrentUser();
+        const token = getToken();
+        if (!user || !token) {
+            setAuthActionLabel("report abuse on this listing");
+            setShowAuthModal(true);
+            return;
+        }
+        setShowAbuseModal(true);
     };
 
     return createPortal(
@@ -281,6 +298,15 @@ export default function ItemDetailsModal({ item, onClose }: ItemDetailsModalProp
 
                                 <button
                                     type="button"
+                                    onClick={handleReportAbuse}
+                                    className="inline-flex items-center justify-center gap-1.5 rounded-full border border-red-200 dark:border-red-900/60 bg-red-50/70 dark:bg-red-950/30 hover:bg-red-100 dark:hover:bg-red-900/40 px-4 py-2.5 text-xs sm:text-sm font-semibold text-red-700 dark:text-red-300 transition-all duration-200 active:scale-[0.98] cursor-pointer"
+                                >
+                                    <ShieldAlert size={15} />
+                                    <span>Report Abuse</span>
+                                </button>
+
+                                <button
+                                    type="button"
                                     onClick={requestClose}
                                     className="inline-flex items-center justify-center gap-2 rounded-full border border-gray-300 dark:border-slate-500/70 bg-transparent hover:bg-gray-100 dark:hover:bg-white/10 px-6 py-2.5 text-sm font-semibold text-gray-700 dark:text-white transition-all duration-200 active:scale-[0.98] cursor-pointer"
                                 >
@@ -296,7 +322,16 @@ export default function ItemDetailsModal({ item, onClose }: ItemDetailsModalProp
             <AuthRequiredModal
                 isOpen={showAuthModal}
                 onClose={() => setShowAuthModal(false)}
-                actionLabel={isFound ? "claim this item" : "report a match"}
+                actionLabel={authActionLabel}
+            />
+
+            <ReportAbuseModal
+                isOpen={showAbuseModal}
+                onClose={() => setShowAbuseModal(false)}
+                targetType={isFound ? "FoundItem" : "LostItem"}
+                targetId={String(activeItem._id || activeItem.id || "")}
+                targetLabel={`${isFound ? "Found" : "Lost"} Item Post: ${activeItem.name}`}
+                abuserName={reporterName}
             />
         </div>,
         document.body

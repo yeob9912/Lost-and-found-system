@@ -10,6 +10,8 @@ import notificationRoutes from "./routes/notificationRoutes";
 import adminRoutes from "./routes/adminRoutes";
 
 import claimRoutes from "./routes/claimRoutes";
+import abuseReportRoutes from "./routes/abuseReportRoutes";
+import contactRoutes from "./routes/contactRoutes";
 
 
 const app = express();
@@ -38,6 +40,8 @@ app.use("/api/users", userRoutes);
 app.use("/api/lost-items", lostItemRoutes);
 app.use("/api/found-items", foundItemRoutes);
 app.use("/api/claims", claimRoutes);
+app.use("/api/abuse-reports", abuseReportRoutes);
+app.use("/api/contact", contactRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/admin", adminRoutes);
 

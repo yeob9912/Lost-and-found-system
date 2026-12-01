@@ -22,11 +22,18 @@ export interface IVerificationMessage {
     createdAt: Date;
 }
 
+export type ClaimType = "claim" | "match";
+
 export interface IClaim extends Document {
-    foundItem: mongoose.Types.ObjectId;
+    claimType: ClaimType;
+    foundItem?: mongoose.Types.ObjectId;
+    lostItem?: mongoose.Types.ObjectId;
     claimedBy: mongoose.Types.ObjectId;
 
     explanation: string;
+    contactPhone?: string;
+    incidentDate?: Date;
+    incidentLocation?: string;
     ownershipEvidence: IVerificationAttachment[];
 
     status: ClaimStatus;
@@ -93,10 +100,20 @@ const verificationMessageSchema =
 
 const claimSchema = new Schema<IClaim>(
     {
+        claimType: {
+            type: String,
+            enum: ["claim", "match"],
+            default: "claim",
+        },
         foundItem: {
             type: Schema.Types.ObjectId,
             ref: "FoundItem",
-            required: true,
+            required: false,
+        },
+        lostItem: {
+            type: Schema.Types.ObjectId,
+            ref: "LostItem",
+            required: false,
         },
         claimedBy: {
             type: Schema.Types.ObjectId,
@@ -107,6 +124,17 @@ const claimSchema = new Schema<IClaim>(
         explanation: {
             type: String,
             required: true,
+            trim: true,
+        },
+        contactPhone: {
+            type: String,
+            trim: true,
+        },
+        incidentDate: {
+            type: Date,
+        },
+        incidentLocation: {
+            type: String,
             trim: true,
         },
         ownershipEvidence: {
@@ -154,17 +182,26 @@ const claimSchema = new Schema<IClaim>(
 );
 
 // Prevent the same user from submitting multiple active claims
-// for the same found item.
+// for the same found item or match reports for the same lost item.
 claimSchema.index(
     { foundItem: 1, claimedBy: 1 },
     {
         unique: true,
+        partialFilterExpression: { foundItem: { $type: "objectId" } },
+    }
+);
+claimSchema.index(
+    { lostItem: 1, claimedBy: 1 },
+    {
+        unique: true,
+        partialFilterExpression: { lostItem: { $type: "objectId" } },
     }
 );
 
 claimSchema.index({ status: 1, createdAt: -1 });
 claimSchema.index({ claimedBy: 1, createdAt: -1 });
 claimSchema.index({ foundItem: 1 });
+claimSchema.index({ lostItem: 1 });
 
 const Claim = mongoose.model<IClaim>("Claim", claimSchema);
 

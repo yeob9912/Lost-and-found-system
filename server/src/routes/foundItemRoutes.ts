@@ -38,6 +38,12 @@ router.patch(
     adminOnly,
     confirmFoundItemReturn
 );
+router.delete(
+    "/admin/:id",
+    protect,
+    adminOnly,
+    deleteFoundItem
+);
 
 // Keep this dynamic route last
 router.get("/:id", getFoundItemById);

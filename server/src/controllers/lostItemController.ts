@@ -3,9 +3,11 @@ import { Request, Response } from "express";
 import mongoose from "mongoose";
 
 import LostItem from "../models/LostItem";
+import Claim from "../models/Claim";
 import User from "../models/User";
 import Notification from "../models/Notification";
 import cloudinary from "../config/cloudinary";
+import { logActivity } from "../utils/logActivity";
 
 interface AuthRequest extends Request {
     user?: {
@@ -586,7 +588,7 @@ export const deleteLostItem = async (
             return;
         }
 
-        if (item.status === "match_found" || item.status === "returned") {
+        if (!isAdmin(req) && (item.status === "match_found" || item.status === "returned")) {
             res.status(400).json({
                 success: false,
                 message: "This report has an active or completed recovery process and cannot be deleted",
@@ -594,6 +596,7 @@ export const deleteLostItem = async (
             return;
         }
 
+        await Claim.deleteMany({ lostItem: item._id });
         await item.deleteOne();
 
         try {
@@ -601,6 +604,13 @@ export const deleteLostItem = async (
         } catch (error) {
             console.error("Cloudinary deletion error:", error);
         }
+
+        await logActivity({
+            actorId: userId,
+            action: `Deleted lost item report "${item.name}"`,
+            module: "Lost Items",
+            type: "Delete",
+        });
 
         res.status(200).json({
             success: true,
@@ -658,6 +668,8 @@ export const getAllLostItemReports = async (
         const reports = await LostItem.find(filter)
             .populate("reportedBy", "fullName email studentId")
             .populate("reviewedBy", "fullName email")
+            .populate("returnedBy", "fullName email")
+            .populate("returnedTo", "fullName email studentId")
             .sort({ createdAt: -1 })
             .skip((pageNumber - 1) * limitNumber)
             .limit(limitNumber);
@@ -730,6 +742,13 @@ export const approveLostItem = async (
         item.reviewedAt = new Date();
 
         await item.save();
+
+        await logActivity({
+            actorId: adminId,
+            action: `Approved lost item report "${item.name}"`,
+            module: "Lost Items",
+            type: "Update",
+        });
 
         try {
             await sendNotification(
@@ -816,6 +835,13 @@ export const rejectLostItem = async (
         item.reviewedAt = new Date();
 
         await item.save();
+
+        await logActivity({
+            actorId: adminId,
+            action: `Rejected lost item report "${item.name}"`,
+            module: "Lost Items",
+            type: "Update",
+        });
 
         try {
             await sendNotification(
@@ -917,6 +943,24 @@ export const confirmLostItemReturn = async (
         item.returnNotes = returnNotes?.trim() || "";
 
         await item.save();
+
+        // Complete any approved match claim associated with this lost item
+        await Claim.updateMany(
+            { lostItem: item._id, status: "approved" },
+            {
+                status: "completed",
+                completedBy: new mongoose.Types.ObjectId(adminId),
+                completedAt: item.returnedAt,
+                returnNotes: item.returnNotes,
+            }
+        );
+
+        await logActivity({
+            actorId: adminId,
+            action: `Confirmed physical return of lost item "${item.name}"`,
+            module: "Lost Items",
+            type: "Resolve",
+        });
 
         try {
             await sendNotification(

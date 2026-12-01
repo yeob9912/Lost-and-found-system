@@ -30,6 +30,7 @@ import ManageCategories from './pages/admin/ManageCategories.tsx';
 import ManageLocations from './pages/admin/ManageLocations.tsx';
 import AbuseReports from './pages/admin/AbuseReports.tsx';
 import ActivityLogs from './pages/admin/ActivityLogs.tsx';
+import ContactMessages from './pages/admin/ContactMessages.tsx';
 import AdminProfile from './pages/admin/AdminProfile.tsx';
 
 function AuthPage({ initialView }: { initialView: 'login' | 'signup' }) {
@@ -79,6 +80,7 @@ function App() {
           <Route path="/admin/categories" element={<AdminGuard><ManageCategories /></AdminGuard>} />
           <Route path="/admin/locations" element={<AdminGuard><ManageLocations /></AdminGuard>} />
           <Route path="/admin/abuse-reports" element={<AdminGuard><AbuseReports /></AdminGuard>} />
+          <Route path="/admin/messages" element={<AdminGuard><ContactMessages /></AdminGuard>} />
           <Route path="/admin/activity-logs" element={<AdminGuard><ActivityLogs /></AdminGuard>} />
           <Route path="/admin/profile" element={<AdminGuard><AdminProfile /></AdminGuard>} />
           <Route path="/admin/notifications" element={<Navigate to="/admin" replace />} />

@@ -12,6 +12,7 @@ import {
     MapPin,
     Flag,
     Activity,
+    Mail,
     LogOut,
     X,
 } from "lucide-react";
@@ -30,6 +31,7 @@ const navigation = [
     { name: "Claims", path: "/admin/claims", icon: ClipboardList },
     { name: "Categories", path: "/admin/categories", icon: Tags },
     { name: "Locations", path: "/admin/locations", icon: MapPin },
+    { name: "Contact Messages", path: "/admin/messages", icon: Mail },
     { name: "Abuse Reports", path: "/admin/abuse-reports", icon: Flag },
     { name: "Activity Logs", path: "/admin/activity-logs", icon: Activity },
 ];
@@ -94,14 +96,14 @@ export default function AdminSidebar({
                 role="dialog"
                 aria-modal="true"
                 aria-label="Admin Navigation Menu"
-                className={`fixed left-4 sm:left-6 top-18 z-50 w-72 max-w-[calc(100vw-2rem)] rounded-2xl bg-white/85 dark:bg-[#181A20]/85 backdrop-blur-[14px] text-[#111827] dark:text-[#F3F4F6] border border-[#E2E8F0]/80 dark:border-[#2A2D35]/80 shadow-2xl shadow-black/40 transition-all duration-250 ease-out overflow-hidden ${
+                className={`fixed left-4 sm:left-6 top-18 z-50 w-72 max-w-[calc(100vw-2rem)] max-h-[calc(100vh-5.5rem)] flex flex-col rounded-2xl bg-white/85 dark:bg-[#181A20]/85 backdrop-blur-[14px] text-[#111827] dark:text-[#F3F4F6] border border-[#E2E8F0]/80 dark:border-[#2A2D35]/80 shadow-2xl shadow-black/40 transition-all duration-250 ease-out overflow-hidden ${
                     open
                         ? "opacity-100 scale-100 translate-y-0 pointer-events-auto"
                         : "opacity-0 scale-95 -translate-y-2 pointer-events-none"
                 }`}
             >
                 {/* Header with Title & Close button */}
-                <div className="flex h-12 items-center justify-between px-4 border-b border-[#E2E8F0] dark:border-[#2A2D35] bg-slate-50/70 dark:bg-[#181A20]">
+                <div className="shrink-0 flex h-12 items-center justify-between px-4 border-b border-[#E2E8F0] dark:border-[#2A2D35] bg-slate-50/70 dark:bg-[#181A20]">
                     <span className="text-[11px] font-bold uppercase tracking-wider text-[#6B7280] dark:text-[#9CA3AF]">
                         Navigation Menu
                     </span>
@@ -115,11 +117,11 @@ export default function AdminSidebar({
                 </div>
 
                 {/*
-                  Vertical Navigation Stack:
+                  Vertical Navigation Stack (Scrollable on compact viewports):
                   Items appear vertically from top to bottom one after another,
                   with a smooth staggered sequential animation.
                 */}
-                <nav className="p-2 space-y-1">
+                <nav className="flex-1 overflow-y-auto overscroll-contain scroll-smooth admin-sidebar-scroll p-2 space-y-1">
                     {navigation.map(({ name, path, icon: Icon }, index) => {
                         // Sequential top-to-bottom staggered animation delay
                         const delayMs = open ? index * 35 : 0;
@@ -173,7 +175,7 @@ export default function AdminSidebar({
                         transform: open ? "translateY(0)" : "translateY(-10px)",
                         opacity: open ? 1 : 0,
                     }}
-                    className="p-2 border-t border-[#E2E8F0] dark:border-[#2A2D35] bg-slate-50/50 dark:bg-[#181A20]/60 transition-all duration-250 ease-out"
+                    className="shrink-0 p-2 border-t border-[#E2E8F0] dark:border-[#2A2D35] bg-slate-50/50 dark:bg-[#181A20]/60 transition-all duration-250 ease-out"
                 >
                     <button
                         onClick={handleLogout}

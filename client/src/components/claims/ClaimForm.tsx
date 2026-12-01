@@ -25,6 +25,7 @@ import {
 import Navbar from '../common/Navbar';
 import Footer from '../common/Footer';
 import { getCurrentUser, type AuthUser } from '../../services/authService';
+import { submitClaim } from '../../services/claimService';
 
 interface ClaimFormProps {
   initialItem?: any;
@@ -52,7 +53,7 @@ export default function ClaimForm({
     initialMode ||
     navState.mode ||
     queryMode ||
-    (navState.item?.status === 'Found' ? 'claim' : 'claim');
+    (String(navState.item?.status || '').toLowerCase() === 'lost' ? 'match' : 'claim');
 
   const item = initialItem || navState.item || null;
 
@@ -117,9 +118,15 @@ export default function ClaimForm({
     }
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage('');
+
+    const targetId = item?._id || item?.id;
+    if (!targetId) {
+      setErrorMessage('No item selected. Please open an item from Lost or Found Items before submitting.');
+      return;
+    }
 
     if (!formData.fullName.trim() || !formData.studentId.trim() || !formData.phoneNumber.trim()) {
       setErrorMessage('Please fill in all contact information.');
@@ -132,13 +139,23 @@ export default function ClaimForm({
     }
 
     setLoading(true);
-
-    // Simulate backend submission for claim verification
-    setTimeout(() => {
-      setLoading(false);
+    try {
+      await submitClaim({
+        itemId: String(targetId),
+        mode,
+        explanation: formData.description,
+        phoneNumber: formData.phoneNumber,
+        date: formData.date,
+        location: formData.location,
+        proofFile,
+      });
       setSubmitted(true);
       if (onSuccess) onSuccess();
-    }, 700);
+    } catch (err: unknown) {
+      setErrorMessage(err instanceof Error ? err.message : 'Failed to submit claim request.');
+    } finally {
+      setLoading(false);
+    }
   };
 
   const isClaim = mode === 'claim';
@@ -231,10 +248,10 @@ export default function ClaimForm({
 
                 <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
                   <Link
-                    to={isClaim ? '/my-claims' : '/my-reports'}
+                    to="/my-claims"
                     className="btn-dynamic w-full sm:w-auto rounded-xl bg-emerald-900 px-7 py-3 text-xs sm:text-sm font-bold text-white shadow-lg shadow-emerald-900/20"
                   >
-                    {isClaim ? 'View in My Claims' : 'View in My Reports'}
+                    {isClaim ? 'View in My Claims' : 'Track Match in My Claims'}
                   </Link>
                   <Link
                     to="/"

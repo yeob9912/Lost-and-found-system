@@ -10,6 +10,7 @@ import {
     CheckCircle2,
     Shield,
     Sparkles,
+    Layers,
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import StatisticsCard from "../../components/admin/StatisticsCard";
@@ -25,6 +26,7 @@ interface Stats {
     pendingLost: number;
     totalFound: number;
     pendingFound: number;
+    totalItems?: number;
     totalClaims: number;
     pendingClaims: number;
     lostVsFound?: {
@@ -123,6 +125,86 @@ export default function AdminDashboard() {
                         icon={ClipboardList}
                         color="purple"
                     />
+                </div>
+
+                {/* Total Items Overview */}
+                <div className="glass-panel rounded-3xl p-6">
+                    <div className="mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                        <div>
+                            <h2 className="text-base font-bold text-[#111827] dark:text-[#F3F4F6] flex items-center gap-2">
+                                <Layers size={18} className="text-emerald-600 dark:text-emerald-400" />
+                                Total Items Overview
+                            </h2>
+                            <p className="text-xs text-[#6B7280] dark:text-[#9CA3AF] mt-0.5">
+                                Combined live inventory across all reported lost and found records in the database
+                            </p>
+                        </div>
+                        <span className="inline-flex w-fit items-center gap-1.5 rounded-full bg-emerald-100/80 dark:bg-emerald-950/50 px-3 py-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                            Live Database Counts
+                        </span>
+                    </div>
+
+                    <div className="grid gap-4 sm:grid-cols-3">
+                        <Link
+                            to="/admin/lost-items"
+                            className="glass-card group rounded-2xl p-5 hover:-translate-y-0.5 hover:border-orange-500/40"
+                        >
+                            <div className="flex items-center justify-between">
+                                <p className="text-xs font-semibold uppercase tracking-wider text-[#6B7280] dark:text-[#9CA3AF]">
+                                    Total Lost Items
+                                </p>
+                                <div className="rounded-xl bg-orange-100 dark:bg-orange-950/50 p-2 text-orange-600 dark:text-orange-400">
+                                    <Search size={18} />
+                                </div>
+                            </div>
+                            <h3 className="mt-3 text-3xl font-black text-[#111827] dark:text-[#F3F4F6]">
+                                {loading ? "—" : stats?.totalLost ?? 0}
+                            </h3>
+                            <p className="mt-1 text-xs text-[#6B7280] dark:text-[#9CA3AF]">
+                                {loading ? "Syncing..." : `${stats?.pendingLost ?? 0} pending review`}
+                            </p>
+                        </Link>
+
+                        <Link
+                            to="/admin/found-items"
+                            className="glass-card group rounded-2xl p-5 hover:-translate-y-0.5 hover:border-emerald-500/40"
+                        >
+                            <div className="flex items-center justify-between">
+                                <p className="text-xs font-semibold uppercase tracking-wider text-[#6B7280] dark:text-[#9CA3AF]">
+                                    Total Found Items
+                                </p>
+                                <div className="rounded-xl bg-emerald-100 dark:bg-emerald-950/50 p-2 text-emerald-600 dark:text-emerald-400">
+                                    <PackageCheck size={18} />
+                                </div>
+                            </div>
+                            <h3 className="mt-3 text-3xl font-black text-[#111827] dark:text-[#F3F4F6]">
+                                {loading ? "—" : stats?.totalFound ?? 0}
+                            </h3>
+                            <p className="mt-1 text-xs text-[#6B7280] dark:text-[#9CA3AF]">
+                                {loading ? "Syncing..." : `${stats?.pendingFound ?? 0} pending verification`}
+                            </p>
+                        </Link>
+
+                        <div className="glass-card rounded-2xl p-5 border-blue-500/20 dark:border-blue-500/20">
+                            <div className="flex items-center justify-between">
+                                <p className="text-xs font-semibold uppercase tracking-wider text-[#6B7280] dark:text-[#9CA3AF]">
+                                    Total Items
+                                </p>
+                                <div className="rounded-xl bg-blue-100 dark:bg-blue-950/50 p-2 text-blue-600 dark:text-blue-400">
+                                    <Layers size={18} />
+                                </div>
+                            </div>
+                            <h3 className="mt-3 text-3xl font-black text-blue-600 dark:text-blue-400">
+                                {loading
+                                    ? "—"
+                                    : stats?.totalItems ??
+                                      (stats?.totalLost ?? 0) + (stats?.totalFound ?? 0)}
+                            </h3>
+                            <p className="mt-1 text-xs text-[#6B7280] dark:text-[#9CA3AF]">
+                                Combined Lost + Found reports
+                            </p>
+                        </div>
+                    </div>
                 </div>
 
                 {/* 

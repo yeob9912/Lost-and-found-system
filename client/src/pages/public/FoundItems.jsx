@@ -200,22 +200,27 @@ export default function FoundItems() {
                 <Navbar />
 
                 {/* Hero Section */}
-                <section className="relative overflow-hidden bg-emerald-800">
-                    <div className="absolute -right-20 -top-28 h-80 w-80 rounded-full bg-emerald-600/30 blur-3xl" />
-                    <div className="absolute -bottom-32 -left-20 h-80 w-80 rounded-full bg-emerald-500/20 blur-3xl" />
+                <section className="relative overflow-hidden border-b border-emerald-100/80 dark:border-[#242C3A] bg-gradient-to-br from-emerald-50/90 via-white/85 to-teal-50/85 dark:from-[#0C171B]/95 dark:via-[#111827]/90 dark:to-[#0A1916]/95 transition-colors">
+                    {/* Subtle CSS atmospheric glow & hairline decorative accent */}
+                    <div className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-emerald-400/15 dark:bg-emerald-500/15 blur-3xl" />
+                    <div className="pointer-events-none absolute -bottom-24 left-1/4 h-56 w-56 rounded-full bg-teal-400/15 dark:bg-cyan-500/10 blur-3xl" />
+                    <div
+                        aria-hidden="true"
+                        className="pointer-events-none absolute inset-0 opacity-[0.035] dark:opacity-[0.05] [background-image:radial-gradient(#10b981_1px,transparent_1px)] [background-size:22px_22px]"
+                    />
 
-                    <div className="relative mx-auto max-w-7xl px-5 py-8 sm:py-10 md:py-8 sm:py-10 lg:px-8">
-                        <div className="max-w-3xl">
-                            <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-emerald-300/30 bg-emerald-700/80 px-3 py-1 text-xs font-semibold text-emerald-100">
-                                <AlertCircle size={15} />
+                    <div className="relative mx-auto max-w-7xl px-5 py-7 sm:py-9 lg:px-8">
+                        <div className="max-w-2xl">
+                            <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">
+                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                                 ASTU Found Items Registry
-                            </div>
+                            </p>
 
-                            <h1 className="text-2xl font-extrabold tracking-tight text-white sm:text-3xl lg:text-4xl">
+                            <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-gray-900 dark:text-white sm:text-3xl lg:text-[34px] leading-tight">
                                 Found Belongings on Campus
                             </h1>
 
-                            <p className="mt-2.5 max-w-xl text-xs sm:text-sm leading-relaxed text-emerald-100/90">
+                            <p className="mt-2.5 text-xs sm:text-sm leading-relaxed text-gray-600 dark:text-gray-300">
                                 Recovered items handed over to university custody or reported by ASTU community members. Browse the records below to identify and claim your missing belongings.
                             </p>
 
@@ -223,25 +228,32 @@ export default function FoundItems() {
                                 <button
                                     type="button"
                                     onClick={handleOpenReportModal}
-                                    className="group inline-flex items-center gap-2.5 rounded-xl bg-white hover:bg-emerald-50 border border-emerald-200/70 px-5 py-2.5 sm:px-6 sm:py-3 text-xs sm:text-sm font-bold text-emerald-950 shadow-lg shadow-emerald-950/20 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl active:scale-[0.97] cursor-pointer"
+                                    className="btn-dynamic group inline-flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-md shadow-emerald-600/20 cursor-pointer"
                                 >
                                     <PlusCircle size={17} className="transition-transform duration-300 group-hover:rotate-90" />
                                     <span>Report Found Item</span>
                                 </button>
-                                <a
-                                    href="#found-items-list"
-                                    className="btn-dynamic inline-flex items-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-700/60 px-5 py-2.5 sm:px-6 sm:py-3 text-xs sm:text-sm font-semibold text-white"
+                                <Link
+                                    to="/found-items#found-items-list"
+                                    onClick={(e) => {
+                                        const el = document.getElementById("found-items-list");
+                                        if (el) {
+                                            e.preventDefault();
+                                            el.scrollIntoView({ behavior: "smooth" });
+                                        }
+                                    }}
+                                    className="btn-dynamic inline-flex items-center gap-2 rounded-xl border border-emerald-600/25 dark:border-emerald-400/30 bg-white/80 dark:bg-[#181A20]/80 px-5 py-2.5 text-xs sm:text-sm font-semibold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-[#1E2430]"
                                 >
                                     <Search size={16} />
                                     <span>Search Found Items</span>
-                                </a>
+                                </Link>
                             </div>
                         </div>
                     </div>
                 </section>
 
                 {/* Main Content */}
-                <main id="found-items-list" className="mx-auto max-w-7xl px-5 py-12 lg:px-8">
+                <main id="found-items-list" className="mx-auto max-w-7xl px-5 py-8 sm:py-10 lg:px-8">
                     {/* Search and Category Filters */}
                     <div className="glass-panel mb-6 space-y-4 rounded-2xl p-4 shadow-lg sm:p-5">
                         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">

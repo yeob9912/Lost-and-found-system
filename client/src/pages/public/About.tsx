@@ -17,6 +17,7 @@ import {
     HeartHandshake,
     CheckCircle2,
 } from "lucide-react";
+import ReturnItemIllustration from "../../components/about/ReturnItemIllustration";
 
 const About = () => {
     const steps = [
@@ -78,71 +79,52 @@ const About = () => {
                 <main>
 
                     {/* HERO SECTION */}
-                    <section className="relative overflow-hidden bg-emerald-800">
-                        <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-emerald-500/20 blur-3xl" />
+                    <section className="relative overflow-hidden bg-gradient-to-br from-emerald-50/90 via-white/80 to-teal-50/85 dark:from-[#0D1418]/90 dark:via-[#111827]/85 dark:to-[#0A1916]/90 border-b border-emerald-100/80 dark:border-[#2A2D35]/80 transition-colors">
+                        <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-emerald-400/15 dark:bg-emerald-500/15 blur-3xl" />
+                        <div className="pointer-events-none absolute -left-24 bottom-0 h-72 w-72 rounded-full bg-blue-400/10 dark:bg-blue-500/10 blur-3xl" />
 
-                        <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-5 py-14 md:grid-cols-2 lg:px-8">
-
+                        <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-5 py-12 md:grid-cols-2 lg:gap-12 lg:px-8 lg:py-16">
                             <div>
-                                <span className="inline-flex items-center gap-2 rounded-full border border-emerald-300/30 bg-emerald-700 px-4 py-2 text-xs font-semibold text-emerald-100">
+                                <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 dark:border-emerald-700/60 bg-emerald-100/80 dark:bg-emerald-950/70 px-4 py-2 text-xs font-bold tracking-wider text-emerald-800 dark:text-emerald-300">
                                     <HeartHandshake size={15} />
                                     ABOUT FINDBACK
                                 </span>
 
-                                <h1 className="mt-5 text-3xl font-extrabold leading-tight text-white md:text-4xl">
+                                <h1 className="mt-5 text-3xl font-extrabold leading-tight text-gray-900 dark:text-white md:text-4xl lg:text-[42px]">
                                     Helping the ASTU Community
-                                    <span className="block text-emerald-300">
+                                    <span className="block bg-gradient-to-r from-emerald-600 to-teal-500 dark:from-emerald-400 dark:to-cyan-300 bg-clip-text text-transparent">
                                         Find What Matters.
                                     </span>
                                 </h1>
 
-                                <p className="mt-5 max-w-xl text-sm leading-7 text-emerald-100">
+                                <p className="mt-5 max-w-xl text-sm leading-7 text-gray-600 dark:text-gray-300 md:text-base">
                                     FindBack is a university-focused lost and found platform
                                     designed to help ASTU students and authorized university
                                     members report missing belongings, discover recovered
                                     items, and connect with their rightful owners.
                                 </p>
 
-                                <div className="mt-7 flex flex-wrap gap-3">
+                                <div className="mt-8 flex flex-wrap gap-3.5">
                                     <Link
                                         to="/lost-items"
-                                        className="btn-dynamic flex items-center gap-2 rounded-lg bg-white px-5 py-3 text-sm font-bold text-emerald-800 shadow-sm"
+                                        className="btn-dynamic inline-flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-600/20"
                                     >
-                                        Explore Lost Items
+                                        <span>Explore Lost Items</span>
                                         <ArrowRight size={17} />
                                     </Link>
 
                                     <Link
                                         to="/found-items"
-                                        className="btn-dynamic rounded-lg border border-emerald-300/50 bg-emerald-700/40 px-5 py-3 text-sm font-semibold text-white"
+                                        className="btn-dynamic inline-flex items-center gap-2 rounded-xl border border-emerald-600/30 dark:border-emerald-400/35 bg-white/80 dark:bg-[#181A20]/80 px-6 py-3 text-sm font-semibold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-[#232733]"
                                     >
-                                        Browse Found Items
+                                        <span>Browse Found Items</span>
                                     </Link>
                                 </div>
                             </div>
 
-                            <div className="relative">
-                                <img
-                                    src="https://images.unsplash.com/photo-1523240795612-9a054b0db644?w=1000"
-                                    alt="University students working together"
-                                    className="h-64 w-full rounded-2xl object-cover shadow-xl sm:h-80"
-                                />
-
-                                <div className="absolute -bottom-4 left-4 flex items-center gap-3 rounded-xl bg-white dark:bg-[#181A20] border border-transparent dark:border-[#2A2D35] p-4 shadow-lg">
-                                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-400">
-                                        <ShieldCheck size={22} />
-                                    </div>
-                                    <div>
-                                        <p className="text-sm font-bold text-gray-800 dark:text-white">
-                                            Community First
-                                        </p>
-                                        <p className="text-xs text-gray-500 dark:text-gray-400">
-                                            Supporting responsible item recovery
-                                        </p>
-                                    </div>
-                                </div>
+                            <div className="mt-0 ml-0 mr-0 flex items-center justify-center bg-transparent">
+                                <ReturnItemIllustration className="mt-0 ml-0 mr-0 w-full max-w-lg" />
                             </div>
-
                         </div>
                     </section>
 

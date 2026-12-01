@@ -258,51 +258,56 @@ const LostItems = () => {
 
             {/* ================= HERO SECTION ================= */}
 
-            <section className="relative overflow-hidden bg-emerald-800">
-                <div className="absolute -right-20 -top-28 h-80 w-80 rounded-full bg-emerald-600/30 blur-3xl" />
-                <div className="absolute -bottom-32 -left-20 h-80 w-80 rounded-full bg-emerald-500/20 blur-3xl" />
+            <section className="relative overflow-hidden border-b border-emerald-100/80 dark:border-[#242C3A] bg-gradient-to-br from-emerald-50/90 via-white/85 to-sky-50/85 dark:from-[#0F1722]/95 dark:via-[#111827]/90 dark:to-[#0C191A]/95 transition-colors">
+                {/* Subtle CSS atmospheric glow & hairline decorative accent */}
+                <div className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-emerald-400/15 dark:bg-emerald-500/15 blur-3xl" />
+                <div className="pointer-events-none absolute -bottom-24 left-1/4 h-56 w-56 rounded-full bg-blue-400/10 dark:bg-sky-500/10 blur-3xl" />
+                <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 opacity-[0.035] dark:opacity-[0.05] [background-image:radial-gradient(#10b981_1px,transparent_1px)] [background-size:22px_22px]"
+                />
 
-                <div className="relative mx-auto max-w-7xl px-5 py-8 sm:py-10 md:py-12 lg:px-8">
-
-                    <div className="max-w-3xl">
-
-                        <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-emerald-300/30 bg-emerald-700/80 px-3 py-1 text-xs font-semibold text-emerald-100">
-                            <AlertCircle size={15} />
+                <div className="relative mx-auto max-w-7xl px-5 py-7 sm:py-9 lg:px-8">
+                    <div className="max-w-2xl">
+                        <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">
+                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                             ASTU Lost Items Directory
-                        </div>
+                        </p>
 
-                        <h2 className="text-2xl font-extrabold leading-tight text-white sm:text-3xl md:text-4xl">
-                            Lost Something?
-                            <span className="mt-2 block text-emerald-300">
-                                Let's Help You Find It.
-                            </span>
-                        </h2>
+                        <h1 className="mt-2 text-2xl font-extrabold tracking-tight text-gray-900 dark:text-white sm:text-3xl lg:text-[34px] leading-tight">
+                            Lost Something? Let&apos;s Help You Find It.
+                        </h1>
 
-                        <p className="mt-2.5 max-w-xl text-xs sm:text-sm leading-relaxed text-emerald-100/90">
+                        <p className="mt-2.5 text-xs sm:text-sm leading-relaxed text-gray-600 dark:text-gray-300">
                             Browse items reported missing within Adama Science and
                             Technology University. Your lost belongings might already
                             have been reported by someone.
                         </p>
 
                         <div className="mt-5 flex flex-wrap items-center gap-3">
-
                             <button
                                 type="button"
                                 onClick={handleOpenReportModal}
-                                className="group inline-flex items-center gap-2.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-600 border border-rose-400/40 px-5 py-2.5 sm:px-6 sm:py-3 text-xs sm:text-sm font-bold text-white shadow-lg shadow-rose-950/30 transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-rose-600/30 active:scale-[0.97] cursor-pointer"
+                                className="btn-dynamic group inline-flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-md shadow-emerald-600/20 cursor-pointer"
                             >
                                 <PlusCircle size={17} className="transition-transform duration-300 group-hover:rotate-90" />
                                 <span>Report Lost Item</span>
                             </button>
 
-                            <a
-                                href="#browse-items"
-                                className="btn-dynamic inline-flex items-center gap-2 rounded-xl border border-emerald-400/40 bg-emerald-700/60 px-5 py-2.5 sm:px-6 sm:py-3 text-xs sm:text-sm font-semibold text-white"
+                            <Link
+                                to="/lost-items#browse-items"
+                                onClick={(e) => {
+                                    const el = document.getElementById("browse-items");
+                                    if (el) {
+                                        e.preventDefault();
+                                        el.scrollIntoView({ behavior: "smooth" });
+                                    }
+                                }}
+                                className="btn-dynamic inline-flex items-center gap-2 rounded-xl border border-emerald-600/25 dark:border-emerald-400/30 bg-white/80 dark:bg-[#181A20]/80 px-5 py-2.5 text-xs sm:text-sm font-semibold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-50 dark:hover:bg-[#1E2430]"
                             >
                                 <Search size={16} />
                                 <span>Search Items</span>
-                            </a>
-
+                            </Link>
                         </div>
                     </div>
                 </div>

@@ -884,7 +884,7 @@ export default function Profile() {
             <Navbar />
             <div className="mx-auto max-w-6xl w-full px-4 py-8 sm:px-6 lg:px-8 flex-1">
                 {/* Page heading */}
-                <div className="mb-7">
+                <div className="fb-fade-up mb-7">
                     <div className="flex items-center gap-2 text-sm text-[#849187] dark:text-[#9CA3AF]">
                         <Settings size={16} />
                         <span>Account</span>
@@ -913,7 +913,7 @@ export default function Profile() {
 
                 <div className="grid items-start gap-6 lg:grid-cols-[250px_minmax(0,1fr)]">
                     {/* Sidebar */}
-                    <aside className="glass-card rounded-2xl p-3 shadow-lg">
+                    <aside className="fb-fade-up fb-delay-1 glass-card rounded-2xl p-3 shadow-lg">
                         <div className="mb-3 flex items-center gap-3 border-b border-[#EDF0EA] dark:border-[#2A2D35] px-3 py-4">
                             <ProfileAvatar size="small" />
 
@@ -963,7 +963,7 @@ export default function Profile() {
                     </aside>
 
                     {/* Main content */}
-                    <main className="min-w-0">
+                    <main className="fb-fade-up fb-delay-2 min-w-0">
                         {activeTab === "overview" && renderOverview()}
                         {activeTab === "personal" && renderPersonalInformation()}
                         {activeTab === "security" && renderSecurity()}

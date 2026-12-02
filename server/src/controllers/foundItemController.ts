@@ -149,8 +149,8 @@ export const createFoundItem = async (
             imageUrl = req.body.image;
             publicId = "external_ref";
         } else {
-            imageUrl = "https://images.unsplash.com/photo-1546435770-a3e426bf472b?auto=format&fit=crop&w=800&q=85";
-            publicId = "default_placeholder";
+            imageUrl = "";
+            publicId = "";
         }
 
         const foundItem = await FoundItem.create({
@@ -223,7 +223,8 @@ export const getFoundItems = async (
 
         const filter: Record<string, any> = {
             approvalStatus: "approved",
-            status: { $in: ["available", "claimed"] },
+            status: { $in: ["available", "claimed", "returned"] },
+            isHidden: { $ne: true },
         };
 
         if (category && typeof category === "string") {
@@ -260,9 +261,32 @@ export const getFoundItems = async (
             FoundItem.countDocuments(filter),
         ]);
 
+        const itemIds = items.map((it) => it._id);
+        const claimAgg = itemIds.length
+            ? await Claim.aggregate([
+                  { $match: { foundItem: { $in: itemIds } } },
+                  { $group: { _id: "$foundItem", count: { $sum: 1 } } },
+              ])
+            : [];
+        const claimCountMap = new Map<string, number>(
+            claimAgg.map((entry: { _id: mongoose.Types.ObjectId; count: number }) => [
+                entry._id.toString(),
+                entry.count,
+            ])
+        );
+
+        const enrichedItems = items.map((it) => {
+            const obj = it.toObject();
+            const liveCount = claimCountMap.get(it._id.toString()) ?? obj.claimCount ?? 0;
+            return {
+                ...obj,
+                claimCount: liveCount,
+            };
+        });
+
         return res.status(200).json({
             success: true,
-            items,
+            items: enrichedItems,
             pagination: {
                 total,
                 page: pageNumber,
@@ -296,6 +320,7 @@ export const getFoundItemById = async (
         const foundItem = await FoundItem.findOne({
             _id: id,
             approvalStatus: "approved",
+            isHidden: { $ne: true },
         })
             .select("-privateDetails -finderContact -imagePublicId")
             .populate("reportedBy", "fullName email studentId");
@@ -306,7 +331,14 @@ export const getFoundItemById = async (
             });
         }
 
-        return res.status(200).json({ foundItem });
+        const liveClaimCount = await Claim.countDocuments({ foundItem: foundItem._id });
+
+        return res.status(200).json({
+            foundItem: {
+                ...foundItem.toObject(),
+                claimCount: liveClaimCount,
+            },
+        });
     } catch (error) {
         console.error("Get found item error:", error);
 
@@ -549,7 +581,26 @@ export const getAllFoundItemReports = async (
             .populate("returnedTo", "fullName email studentId")
             .sort({ createdAt: -1 });
 
-        return res.status(200).json({ success: true, items });
+        const itemIds = items.map((it) => it._id);
+        const claimAgg = itemIds.length
+            ? await Claim.aggregate([
+                  { $match: { foundItem: { $in: itemIds } } },
+                  { $group: { _id: "$foundItem", count: { $sum: 1 } } },
+              ])
+            : [];
+        const claimCountMap = new Map<string, number>(
+            claimAgg.map((entry: { _id: mongoose.Types.ObjectId; count: number }) => [
+                entry._id.toString(),
+                entry.count,
+            ])
+        );
+
+        const enrichedItems = items.map((it) => ({
+            ...it.toObject(),
+            claimCount: claimCountMap.get(it._id.toString()) ?? it.claimCount ?? 0,
+        }));
+
+        return res.status(200).json({ success: true, items: enrichedItems });
     } catch (error) {
         console.error("Admin found-item reports error:", error);
 
@@ -808,6 +859,68 @@ export const confirmFoundItemReturn = async (
         return res.status(500).json({
             success: false,
             message: "Failed to confirm item handover.",
+        });
+    }
+};
+
+// ADMIN: Toggle public visibility (hide / show on public Found Items page)
+export const toggleFoundItemVisibility = async (
+    req: AuthRequest,
+    res: Response
+) => {
+    try {
+        const adminId = getUserId(req);
+        const { id } = req.params;
+
+        if (!isAdmin(req) || !adminId) {
+            return res.status(403).json({
+                success: false,
+                message: "Admin access required.",
+            });
+        }
+
+        if (!mongoose.Types.ObjectId.isValid(id as string)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid found-item ID.",
+            });
+        }
+
+        const item = await FoundItem.findById(id);
+        if (!item) {
+            return res.status(404).json({
+                success: false,
+                message: "Found item not found.",
+            });
+        }
+
+        const nextHidden =
+            typeof req.body?.isHidden === "boolean"
+                ? req.body.isHidden
+                : !item.isHidden;
+
+        item.isHidden = nextHidden;
+        await item.save();
+
+        await logActivity({
+            actorId: adminId,
+            action: `${nextHidden ? "Restricted/hidden" : "Published"} found item "${item.name}" ${nextHidden ? "from" : "to"} public display`,
+            module: "Found Items",
+            type: "Update",
+        });
+
+        return res.status(200).json({
+            success: true,
+            message: nextHidden
+                ? `"${item.name}" is now hidden from the public Found Items page.`
+                : `"${item.name}" is now visible on the public Found Items page.`,
+            foundItem: item,
+        });
+    } catch (error) {
+        console.error("Toggle found item visibility error:", error);
+        return res.status(500).json({
+            success: false,
+            message: "Failed to update item visibility.",
         });
     }
 };

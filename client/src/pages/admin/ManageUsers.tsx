@@ -106,9 +106,9 @@ export default function ManageUsers() {
 
     return (
         <AdminLayout title="Manage Users" subtitle="System Accounts">
-            <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <div>
                 {/* Page Header */}
-                <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                <div className="fb-fade-up mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                     <div>
                         <h1 className="text-2xl font-bold text-[#111827] dark:text-[#F3F4F6]">Manage Users</h1>
                         <p className="mt-1 text-sm text-[#6B7280] dark:text-[#9CA3AF]">
@@ -131,7 +131,7 @@ export default function ManageUsers() {
                 )}
 
                 {/* Stats */}
-                <div className="mb-6 grid gap-4 sm:grid-cols-3">
+                <div className="fb-fade-up fb-delay-1 mb-6 grid gap-4 sm:grid-cols-3">
                     {[
                         { label: "Total Users", value: total, color: "text-blue-600 dark:text-blue-400" },
                         { label: "Students", value: studentCount, color: "text-emerald-600 dark:text-emerald-400" },
@@ -145,7 +145,7 @@ export default function ManageUsers() {
                 </div>
 
                 {/* Table Card */}
-                <div className="glass-panel overflow-hidden rounded-2xl shadow-xl shadow-black/5 dark:shadow-black/30 transition-colors">
+                <div className="fb-fade-up fb-delay-2 glass-panel overflow-hidden rounded-2xl shadow-xl shadow-black/5 dark:shadow-black/30 transition-colors">
                     {/* Toolbar */}
                     <div className="flex flex-col gap-3 border-b border-[#E2E8F0] dark:border-[#2A2D35] p-5 sm:flex-row sm:items-center sm:justify-between">
                         <h2 className="font-bold text-[#111827] dark:text-[#F3F4F6] flex items-center gap-2">

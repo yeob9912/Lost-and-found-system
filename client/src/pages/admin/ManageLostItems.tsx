@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from "react";
 import {
     Search,
     Eye,
+    EyeOff,
+    Globe,
     Check,
     X,
     RefreshCw,
@@ -18,6 +20,7 @@ import {
     rejectLostItem,
     confirmLostReturn,
     deleteAdminLostItem,
+    toggleLostVisibility,
 } from "../../services/adminService";
 
 interface LostItem {
@@ -39,16 +42,24 @@ interface LostItem {
     returnedTo?: { fullName: string; email: string; studentId?: string };
     status?: "lost" | "match_found" | "returned";
     approvalStatus: "pending" | "approved" | "rejected";
+    claimCount?: number;
+    isHidden?: boolean;
     reportedBy?: { fullName: string; email: string; studentId: string };
     createdAt: string;
     image?: string;
 }
 
 function StatusBadge({ approvalStatus, status }: { approvalStatus: string; status?: string }) {
-    const displayStatus = status === "returned" ? "returned" : approvalStatus;
+    const displayStatus =
+        status === "returned"
+            ? "returned"
+            : status === "match_found" && approvalStatus === "approved"
+              ? "claimed"
+              : approvalStatus;
     const styles: Record<string, string> = {
         pending: "bg-amber-100 text-amber-700 dark:bg-amber-950/40 dark:text-amber-300",
         approved: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300",
+        claimed: "bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300",
         rejected: "bg-red-100 text-red-700 dark:bg-red-950/40 dark:text-red-300",
         returned: "bg-blue-100 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300",
     };
@@ -173,6 +184,22 @@ export default function ManageLostItems() {
         }
     };
 
+    const handleToggleVisibility = async (item: LostItem) => {
+        const nextHidden = !item.isHidden;
+        try {
+            await toggleLostVisibility(item._id, nextHidden);
+            notify(
+                nextHidden
+                    ? `"${getItemName(item)}" is now hidden from public pages.`
+                    : `"${getItemName(item)}" is now visible on public pages.`
+            );
+            setViewItem((prev) => (prev?._id === item._id ? { ...prev, isHidden: nextHidden } : prev));
+            load();
+        } catch (err: unknown) {
+            notify(err instanceof Error ? err.message : "Failed to update visibility");
+        }
+    };
+
     const filtered = items.filter((item) =>
         `${getItemName(item)} ${item.category} ${item.location || ""} ${item.reportedBy?.fullName || ""}`
             .toLowerCase()
@@ -181,8 +208,8 @@ export default function ManageLostItems() {
 
     return (
         <AdminLayout title="Lost Items" subtitle="Submissions & Verification">
-            <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-                <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <div>
+                <div className="fb-fade-up mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                     <div>
                         <h1 className="text-2xl font-bold text-[#111827] dark:text-[#F3F4F6]">
                             Manage Lost Items
@@ -205,7 +232,7 @@ export default function ManageLostItems() {
                     </div>
                 )}
 
-                <div className="mb-6 grid gap-4 sm:grid-cols-4">
+                <div className="fb-fade-up fb-delay-1 mb-6 grid gap-4 sm:grid-cols-4">
                     {[
                         { label: "Total Reports", value: items.length, color: "text-blue-600 dark:text-blue-400" },
                         { label: "Pending", value: items.filter((i) => i.approvalStatus === "pending").length, color: "text-amber-600 dark:text-amber-400" },
@@ -219,7 +246,7 @@ export default function ManageLostItems() {
                     ))}
                 </div>
 
-                <div className="glass-panel overflow-hidden rounded-2xl shadow-xl shadow-black/5 dark:shadow-black/30 transition-colors">
+                <div className="fb-fade-up fb-delay-2 glass-panel overflow-hidden rounded-2xl shadow-xl shadow-black/5 dark:shadow-black/30 transition-colors">
                     <div className="flex flex-col gap-3 border-b border-[#E2E8F0] dark:border-[#2A2D35] p-5 sm:flex-row sm:items-center sm:justify-between">
                         <h2 className="font-bold text-[#111827] dark:text-[#F3F4F6]">Lost Item Reports</h2>
                         <div className="flex flex-col gap-2 sm:flex-row">
@@ -305,7 +332,19 @@ export default function ManageLostItems() {
                                                 {new Date(item.createdAt).toLocaleDateString()}
                                             </td>
                                             <td className="px-5 py-4">
-                                                <StatusBadge approvalStatus={item.approvalStatus} status={item.status} />
+                                                <div className="flex flex-wrap items-center gap-1.5">
+                                                    <StatusBadge approvalStatus={item.approvalStatus} status={item.status} />
+                                                    {(item.claimCount ?? 0) > 0 && (
+                                                        <span className="rounded-full bg-amber-100 dark:bg-amber-950/40 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:text-amber-300">
+                                                            {item.claimCount} Claimed
+                                                        </span>
+                                                    )}
+                                                    {item.isHidden && (
+                                                        <span className="rounded-full bg-slate-200 dark:bg-slate-800 px-2.5 py-0.5 text-[11px] font-semibold text-slate-700 dark:text-slate-300">
+                                                            Hidden
+                                                        </span>
+                                                    )}
+                                                </div>
                                             </td>
                                             <td className="px-5 py-4 text-right">
                                                 <div className="flex items-center justify-end gap-1">
@@ -347,6 +386,17 @@ export default function ManageLostItems() {
                                                         </button>
                                                     )}
                                                     <button
+                                                        title={item.isHidden ? "Show on Public Page" : "Hide from Public Page"}
+                                                        onClick={() => handleToggleVisibility(item)}
+                                                        className={`rounded-lg p-2 transition-colors cursor-pointer ${
+                                                            item.isHidden
+                                                                ? "text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/40"
+                                                                : "text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-[#2A2D35]"
+                                                        }`}
+                                                    >
+                                                        {item.isHidden ? <Globe size={16} /> : <EyeOff size={16} />}
+                                                    </button>
+                                                    <button
                                                         title="Delete Lost Item"
                                                         onClick={() => setDeleteTarget(item)}
                                                         className="rounded-lg p-2 text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 transition-colors cursor-pointer"
@@ -385,8 +435,16 @@ export default function ManageLostItems() {
                                     <h2 className="text-lg font-bold text-[#111827] dark:text-[#F3F4F6]">
                                         {getItemName(viewItem)}
                                     </h2>
-                                    <div className="mt-1">
+                                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
                                         <StatusBadge approvalStatus={viewItem.approvalStatus} status={viewItem.status} />
+                                        <span className="rounded-full bg-amber-100 dark:bg-amber-950/40 px-2.5 py-0.5 text-xs font-semibold text-amber-800 dark:text-amber-300">
+                                            {viewItem.claimCount ?? 0} Claimed
+                                        </span>
+                                        {viewItem.isHidden && (
+                                            <span className="rounded-full bg-slate-200 dark:bg-slate-800 px-2.5 py-0.5 text-xs font-semibold text-slate-700 dark:text-slate-300">
+                                                Hidden from Public
+                                            </span>
+                                        )}
                                     </div>
                                 </div>
                                 <button
@@ -509,6 +567,12 @@ export default function ManageLostItems() {
                                         Confirm Returned
                                     </button>
                                 )}
+                                <button
+                                    onClick={() => handleToggleVisibility(viewItem)}
+                                    className="btn-dynamic rounded-xl bg-slate-100 dark:bg-[#2A2D35] px-4 py-2.5 text-sm font-semibold text-[#111827] dark:text-[#F3F4F6] hover:bg-slate-200 dark:hover:bg-[#2A2D35]/80 cursor-pointer"
+                                >
+                                    {viewItem.isHidden ? "Show Publicly" : "Hide from Public"}
+                                </button>
                                 <button
                                     onClick={() => setDeleteTarget(viewItem)}
                                     className="btn-dynamic rounded-xl bg-red-100 dark:bg-red-950/40 px-4 py-2.5 text-sm font-semibold text-red-700 dark:text-red-300 hover:bg-red-200 dark:hover:bg-red-900/50 cursor-pointer"

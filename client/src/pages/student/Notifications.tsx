@@ -1,5 +1,5 @@
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
     Bell,
@@ -16,77 +16,16 @@ import {
     Inbox,
     ArrowRight,
 } from "lucide-react";
-
-type NotificationType = "Claim" | "Report" | "Item" | "System";
-
-interface Notification {
-    id: number;
-    title: string;
-    message: string;
-    type: NotificationType;
-    date: string;
-    time: string;
-    isRead: boolean;
-    link: string;
-}
-
-const sampleNotifications: Notification[] = [
-    {
-        id: 1,
-        title: "Claim Approved",
-        message:
-            "Your claim for the lost laptop has been approved. You can now check the claim details.",
-        type: "Claim",
-        date: "Nov 04, 2026",
-        time: "09:30 AM",
-        isRead: false,
-        link: "/student/my-claims",
-    },
-    {
-        id: 2,
-        title: "Report Reviewed",
-        message:
-            "Your lost phone report has been reviewed by the administrator.",
-        type: "Report",
-        date: "Nov 03, 2026",
-        time: "02:15 PM",
-        isRead: false,
-        link: "/student/my-reports",
-    },
-    {
-        id: 3,
-        title: "New Found Item",
-        message:
-            "A new found item has been reported. Check whether it belongs to you.",
-        type: "Item",
-        date: "Nov 02, 2026",
-        time: "11:20 AM",
-        isRead: true,
-        link: "/found-items",
-    },
-    {
-        id: 4,
-        title: "Claim Rejected",
-        message:
-            "Your claim for the student ID card was rejected. Check your claim for more information.",
-        type: "Claim",
-        date: "Nov 01, 2026",
-        time: "10:45 AM",
-        isRead: true,
-        link: "/student/my-claims",
-    },
-    {
-        id: 5,
-        title: "Welcome to FindBack",
-        message:
-            "Welcome to FindBack! You can now report lost items and help others find their belongings.",
-        type: "System",
-        date: "Oct 30, 2026",
-        time: "08:00 AM",
-        isRead: true,
-        link: "/",
-    },
-];
+import {
+    AppNotification,
+    NotificationType,
+    fetchMyNotifications,
+    getNotifications,
+    markNotificationAsRead,
+    markAllNotificationsAsRead,
+    deleteNotification as removeNotification,
+    clearAllNotifications as clearNotificationsApi,
+} from "../../services/notificationService";
 
 type FilterType = "All" | "Unread" | "Read";
 
@@ -94,7 +33,7 @@ const Notifications = () => {
     const navigate = useNavigate();
 
     const [notifications, setNotifications] =
-        useState<Notification[]>(sampleNotifications);
+        useState<AppNotification[]>(() => getNotifications("student"));
 
     const [activeFilter, setActiveFilter] =
         useState<FilterType>("All");
@@ -102,6 +41,21 @@ const Notifications = () => {
     const [searchTerm, setSearchTerm] = useState("");
     const [showClearConfirmation, setShowClearConfirmation] =
         useState(false);
+
+    useEffect(() => {
+        let active = true;
+        fetchMyNotifications("student").then((list) => {
+            if (active) setNotifications(list);
+        });
+        const handleUpdate = () => {
+            setNotifications(getNotifications("student"));
+        };
+        window.addEventListener("notifications_updated", handleUpdate);
+        return () => {
+            active = false;
+            window.removeEventListener("notifications_updated", handleUpdate);
+        };
+    }, []);
 
     // Calculate notification statistics
     const unreadCount = notifications.filter(
@@ -131,41 +85,32 @@ const Notifications = () => {
     }, [notifications, activeFilter, searchTerm]);
 
     // Mark one notification as read
-    const markAsRead = (id: number) => {
-        setNotifications((previous) =>
-            previous.map((notification) =>
-                notification.id === id
-                    ? { ...notification, isRead: true }
-                    : notification
-            )
-        );
+    const markAsRead = async (id: string) => {
+        const updated = await markNotificationAsRead(id, "student");
+        setNotifications(updated);
     };
 
     // Mark all notifications as read
-    const markAllAsRead = () => {
-        setNotifications((previous) =>
-            previous.map((notification) => ({
-                ...notification,
-                isRead: true,
-            }))
-        );
+    const markAllAsRead = async () => {
+        const updated = await markAllNotificationsAsRead("student");
+        setNotifications(updated);
     };
 
     // Delete one notification
-    const deleteNotification = (id: number) => {
-        setNotifications((previous) =>
-            previous.filter((notification) => notification.id !== id)
-        );
+    const deleteNotification = async (id: string) => {
+        const updated = await removeNotification(id, "student");
+        setNotifications(updated);
     };
 
     // Clear all notifications
-    const clearAllNotifications = () => {
+    const clearAllNotifications = async () => {
+        await clearNotificationsApi("student");
         setNotifications([]);
         setShowClearConfirmation(false);
     };
 
     // Open the related page and mark notification as read
-    const handleNotificationClick = (notification: Notification) => {
+    const handleNotificationClick = (notification: AppNotification) => {
         markAsRead(notification.id);
         navigate(notification.link);
     };

@@ -1,5 +1,5 @@
 import React, { useEffect, useRef } from "react";
-import { useTheme } from "../../context/ThemeContext";
+import { useTheme } from "../../context/useTheme";
 
 interface Particle {
     x: number;
@@ -13,6 +13,12 @@ interface Particle {
 export default function PlexusBackground() {
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const { isDark } = useTheme();
+    const isDarkRef = useRef(isDark);
+    const themeMixRef = useRef(isDark ? 1 : 0);
+
+    useEffect(() => {
+        isDarkRef.current = isDark;
+    }, [isDark]);
 
     useEffect(() => {
         const canvas = canvasRef.current;
@@ -94,19 +100,18 @@ export default function PlexusBackground() {
         window.addEventListener("resize", handleResize, { passive: true });
 
         // Animation render loop
-        const render = () => {
+        const render = (scheduleNext = true) => {
             ctx.clearRect(0, 0, width, height);
 
-            // Node and edge color palettes based on active theme
-            const nodeColor = isDark
-                ? "rgba(52, 211, 153, " // Emerald-400
-                : "rgba(16, 149, 107, "; // Emerald-700
-            const edgeColor = isDark
-                ? "52, 211, 153"
-                : "16, 149, 107";
-            const mouseEdgeColor = isDark
-                ? "45, 212, 191" // Teal-400
-                : "13, 148, 136";
+            // Smoothly interpolate node and edge color palettes without resetting particles
+            const targetMix = isDarkRef.current ? 1 : 0;
+            themeMixRef.current += (targetMix - themeMixRef.current) * 0.06;
+            const mix = themeMixRef.current;
+
+            const lerp = (a: number, b: number) => Math.round(a + (b - a) * mix);
+            const edgeRgb = `${lerp(16, 52)}, ${lerp(149, 211)}, ${lerp(107, 153)}`;
+            const nodeColor = `rgba(${edgeRgb}, `;
+            const mouseEdgeColor = `${lerp(13, 45)}, ${lerp(148, 212)}, ${lerp(136, 191)}`;
 
             // 1. Update and draw particles (nodes)
             for (let i = 0; i < particles.length; i++) {
@@ -167,7 +172,7 @@ export default function PlexusBackground() {
                     const mDistSq = mdx * mdx + mdy * mdy;
 
                     if (mDistSq < mouseConnectionDistSq) {
-                        const mAlpha = (1 - Math.sqrt(mDistSq) / mouseConnectionDist) * (isDark ? 0.35 : 0.25);
+                        const mAlpha = (1 - Math.sqrt(mDistSq) / mouseConnectionDist) * (0.25 + 0.10 * mix);
                         ctx.beginPath();
                         ctx.moveTo(p1.x, p1.y);
                         ctx.lineTo(mouse.x, mouse.y);
@@ -185,32 +190,44 @@ export default function PlexusBackground() {
                     const distSq = dx * dx + dy * dy;
 
                     if (distSq < connectionDistSq) {
-                        const alpha = (1 - Math.sqrt(distSq) / connectionDistance) * (isDark ? 0.28 : 0.20);
+                        const alpha = (1 - Math.sqrt(distSq) / connectionDistance) * (0.20 + 0.08 * mix);
                         ctx.beginPath();
                         ctx.moveTo(p1.x, p1.y);
                         ctx.lineTo(p2.x, p2.y);
-                        ctx.strokeStyle = `rgba(${edgeColor}, ${alpha})`;
+                        ctx.strokeStyle = `rgba(${edgeRgb}, ${alpha})`;
                         ctx.lineWidth = 0.85;
                         ctx.stroke();
                     }
                 }
             }
 
-            if (!prefersReducedMotion) {
-                animationFrameId = requestAnimationFrame(render);
+            if (scheduleNext && !prefersReducedMotion) {
+                animationFrameId = requestAnimationFrame(() => render(true));
             }
         };
 
-        render();
+        const handleThemeAppliedSync = (e: Event) => {
+            const custom = e as CustomEvent<{ isDark?: boolean }>;
+            if (typeof custom.detail?.isDark === "boolean") {
+                isDarkRef.current = custom.detail.isDark;
+                themeMixRef.current = custom.detail.isDark ? 1 : 0;
+                // Draw one immediate frame so startViewTransition captures final theme colors
+                render(false);
+            }
+        };
+
+        window.addEventListener("theme_applied_sync", handleThemeAppliedSync);
+        render(true);
 
         return () => {
             cancelAnimationFrame(animationFrameId);
+            window.removeEventListener("theme_applied_sync", handleThemeAppliedSync);
             window.removeEventListener("mousemove", handleMouseMove);
             window.removeEventListener("mouseleave", handleMouseLeave);
             window.removeEventListener("resize", handleResize);
             mediaQuery.removeEventListener("change", handleMotionPreference);
         };
-    }, [isDark]);
+    }, []);
 
     return (
         <canvas

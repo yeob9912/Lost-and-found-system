@@ -20,6 +20,8 @@ export interface IFoundItem extends Document {
 
     status: FoundItemStatus;
     approvalStatus: FoundItemApprovalStatus;
+    claimCount: number;
+    isHidden: boolean;
 
     rejectionReason?: string;
 
@@ -84,11 +86,11 @@ const foundItemSchema = new Schema<IFoundItem>(
         },
         image: {
             type: String,
-            required: true,
+            default: "",
         },
         imagePublicId: {
             type: String,
-            required: true,
+            default: "",
         },
 
         status: {
@@ -100,6 +102,15 @@ const foundItemSchema = new Schema<IFoundItem>(
             type: String,
             enum: ["pending", "approved", "rejected"],
             default: "pending",
+        },
+        claimCount: {
+            type: Number,
+            default: 0,
+            min: 0,
+        },
+        isHidden: {
+            type: Boolean,
+            default: false,
         },
 
         rejectionReason: {

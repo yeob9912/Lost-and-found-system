@@ -172,8 +172,8 @@ export const createLostItem = async (
             imageUrl = req.body.image;
             publicId = "external_ref";
         } else {
-            imageUrl = "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=900";
-            publicId = "default_placeholder";
+            imageUrl = "";
+            publicId = "";
         }
 
         const lostItem = await LostItem.create({
@@ -249,9 +249,10 @@ export const getLostItems = async (
 
         const filter: Record<string, any> = {
             approvalStatus: "approved",
+            isHidden: { $ne: true },
         };
 
-        // Returned items are not displayed in active Lost Items
+        // Display all approved non-hidden items (including returned unless restricted by admin)
         if (status && typeof status === "string") {
             if (!["lost", "match_found", "returned"].includes(status)) {
                 res.status(400).json({
@@ -263,7 +264,7 @@ export const getLostItems = async (
 
             filter.status = status;
         } else {
-            filter.status = { $in: ["lost", "match_found"] };
+            filter.status = { $in: ["lost", "match_found", "returned"] };
         }
 
         if (category && typeof category === "string") {
@@ -299,13 +300,32 @@ export const getLostItems = async (
             .skip((pageNumber - 1) * limitNumber)
             .limit(limitNumber);
 
+        const itemIds = items.map((it) => it._id);
+        const claimAgg = itemIds.length
+            ? await Claim.aggregate([
+                  { $match: { lostItem: { $in: itemIds } } },
+                  { $group: { _id: "$lostItem", count: { $sum: 1 } } },
+              ])
+            : [];
+        const claimCountMap = new Map<string, number>(
+            claimAgg.map((entry: { _id: mongoose.Types.ObjectId; count: number }) => [
+                entry._id.toString(),
+                entry.count,
+            ])
+        );
+
+        const enrichedItems = items.map((it) => ({
+            ...it.toObject(),
+            claimCount: claimCountMap.get(it._id.toString()) ?? it.claimCount ?? 0,
+        }));
+
         res.status(200).json({
             success: true,
-            count: items.length,
+            count: enrichedItems.length,
             totalItems,
             currentPage: pageNumber,
             totalPages: Math.ceil(totalItems / limitNumber),
-            data: items,
+            data: enrichedItems,
         });
     } catch (error) {
         console.error("Get lost items error:", error);
@@ -336,6 +356,7 @@ export const getLostItemById = async (
         const item = await LostItem.findOne({
             _id: id,
             approvalStatus: "approved",
+            isHidden: { $ne: true },
         })
             .select("-distinguishingFeatures -contactPhone -imagePublicId")
             .populate("reportedBy", "fullName email studentId");
@@ -348,9 +369,14 @@ export const getLostItemById = async (
             return;
         }
 
+        const liveClaimCount = await Claim.countDocuments({ lostItem: item._id });
+
         res.status(200).json({
             success: true,
-            data: item,
+            data: {
+                ...item.toObject(),
+                claimCount: liveClaimCount,
+            },
         });
     } catch (error) {
         console.error("Get lost item error:", error);
@@ -674,13 +700,32 @@ export const getAllLostItemReports = async (
             .skip((pageNumber - 1) * limitNumber)
             .limit(limitNumber);
 
+        const reportIds = reports.map((r) => r._id);
+        const claimAgg = reportIds.length
+            ? await Claim.aggregate([
+                  { $match: { lostItem: { $in: reportIds } } },
+                  { $group: { _id: "$lostItem", count: { $sum: 1 } } },
+              ])
+            : [];
+        const claimCountMap = new Map<string, number>(
+            claimAgg.map((entry: { _id: mongoose.Types.ObjectId; count: number }) => [
+                entry._id.toString(),
+                entry.count,
+            ])
+        );
+
+        const enrichedReports = reports.map((r) => ({
+            ...r.toObject(),
+            claimCount: claimCountMap.get(r._id.toString()) ?? r.claimCount ?? 0,
+        }));
+
         res.status(200).json({
             success: true,
-            count: reports.length,
+            count: enrichedReports.length,
             totalItems,
             currentPage: pageNumber,
             totalPages: Math.ceil(totalItems / limitNumber),
-            data: reports,
+            data: enrichedReports,
         });
     } catch (error) {
         console.error("Admin get reports error:", error);
@@ -985,6 +1030,71 @@ export const confirmLostItemReturn = async (
         res.status(500).json({
             success: false,
             message: "Failed to confirm item return",
+        });
+    }
+};
+
+// 11. ADMIN: TOGGLE PUBLIC VISIBILITY
+export const toggleLostItemVisibility = async (
+    req: AuthRequest,
+    res: Response
+): Promise<void> => {
+    try {
+        const adminId = getUserId(req);
+        const { id } = req.params;
+
+        if (!isAdmin(req) || !adminId) {
+            res.status(403).json({
+                success: false,
+                message: "Administrator access required",
+            });
+            return;
+        }
+
+        if (!mongoose.Types.ObjectId.isValid(id as string)) {
+            res.status(400).json({
+                success: false,
+                message: "Invalid item ID",
+            });
+            return;
+        }
+
+        const item = await LostItem.findById(id);
+        if (!item) {
+            res.status(404).json({
+                success: false,
+                message: "Lost item not found",
+            });
+            return;
+        }
+
+        const nextHidden =
+            typeof req.body?.isHidden === "boolean"
+                ? req.body.isHidden
+                : !item.isHidden;
+
+        item.isHidden = nextHidden;
+        await item.save();
+
+        await logActivity({
+            actorId: adminId,
+            action: `${nextHidden ? "Restricted/hidden" : "Published"} lost item "${item.name}" ${nextHidden ? "from" : "to"} public display`,
+            module: "Lost Items",
+            type: "Update",
+        });
+
+        res.status(200).json({
+            success: true,
+            message: nextHidden
+                ? `"${item.name}" is now hidden from the public Lost Items page.`
+                : `"${item.name}" is now visible on the public Lost Items page.`,
+            data: item,
+        });
+    } catch (error) {
+        console.error("Toggle lost item visibility error:", error);
+        res.status(500).json({
+            success: false,
+            message: "Failed to update item visibility",
         });
     }
 };

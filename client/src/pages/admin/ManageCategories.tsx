@@ -104,7 +104,7 @@ export default function ManageCategories() {
 
     return (
         <AdminLayout title="Categories" subtitle="Item Classification">
-            <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <div className="fb-fade-up">
                 <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                     <div>
                         <h1 className="text-2xl font-bold text-[#111827] dark:text-[#F3F4F6]">

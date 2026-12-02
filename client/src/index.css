@@ -24,7 +24,80 @@ html.dark, body.dark {
 body {
   background-color: var(--bg-main);
   color: var(--text-primary);
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition: background-color 320ms cubic-bezier(0.22, 1, 0.36, 1), color 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Disable CSS transitions momentarily during View Transitions snapshot capture */
+html.theme-wipe-snap,
+html.theme-wipe-snap *,
+html.theme-wipe-snap *::before,
+html.theme-wipe-snap *::after {
+  transition: none !important;
+}
+
+/* View Transitions API directional wipe layers */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+/* Fallback smooth transition for browsers without View Transitions API */
+html.theme-transitioning,
+html.theme-transitioning *,
+html.theme-transitioning *::before,
+html.theme-transitioning *::after {
+  transition-property: background-color, border-color, color, fill, stroke, box-shadow !important;
+  transition-duration: 500ms !important;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+/* Global Page Entrance Standard (matches Home page fb-fade-up animation) */
+@keyframes fb-fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(25px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.fb-fade-up {
+  animation: fb-fade-up 0.7s ease-out both;
+}
+
+.fb-delay-1 {
+  animation-delay: 0.12s;
+}
+
+.fb-delay-2 {
+  animation-delay: 0.24s;
+}
+
+.fb-delay-3 {
+  animation-delay: 0.36s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fb-fade-up {
+    animation: none !important;
+  }
+  html.theme-transitioning,
+  html.theme-transitioning *,
+  html.theme-transitioning *::before,
+  html.theme-transitioning *::after {
+    transition-duration: 120ms !important;
+  }
 }
 
 /* Glassmorphism Depth Layering with 14px Backdrop Blur */

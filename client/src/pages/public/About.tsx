@@ -79,12 +79,13 @@ const About = () => {
                 <main>
 
                     {/* HERO SECTION */}
-                    <section className="relative overflow-hidden bg-gradient-to-br from-emerald-50/90 via-white/80 to-teal-50/85 dark:from-[#0D1418]/90 dark:via-[#111827]/85 dark:to-[#0A1916]/90 border-b border-emerald-100/80 dark:border-[#2A2D35]/80 transition-colors">
+                    <section className="relative overflow-hidden border-b border-emerald-100/80 dark:border-[#2A2D35]/80 bg-white/85 dark:bg-[#0D151B]/95 transition-colors duration-300">
+                        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-br from-emerald-500/[0.06] via-transparent to-teal-500/[0.07] dark:from-emerald-500/[0.08] dark:to-cyan-500/[0.05]" />
                         <div className="pointer-events-none absolute -right-24 -top-24 h-80 w-80 rounded-full bg-emerald-400/15 dark:bg-emerald-500/15 blur-3xl" />
                         <div className="pointer-events-none absolute -left-24 bottom-0 h-72 w-72 rounded-full bg-blue-400/10 dark:bg-blue-500/10 blur-3xl" />
 
                         <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-5 py-12 md:grid-cols-2 lg:gap-12 lg:px-8 lg:py-16">
-                            <div>
+                            <div className="fb-fade-up">
                                 <span className="inline-flex items-center gap-2 rounded-full border border-emerald-200 dark:border-emerald-700/60 bg-emerald-100/80 dark:bg-emerald-950/70 px-4 py-2 text-xs font-bold tracking-wider text-emerald-800 dark:text-emerald-300">
                                     <HeartHandshake size={15} />
                                     ABOUT FINDBACK
@@ -122,14 +123,14 @@ const About = () => {
                                 </div>
                             </div>
 
-                            <div className="mt-0 ml-0 mr-0 flex items-center justify-center bg-transparent">
+                            <div className="fb-fade-up fb-delay-1 mt-0 ml-0 mr-0 flex items-center justify-center bg-transparent">
                                 <ReturnItemIllustration className="mt-0 ml-0 mr-0 w-full max-w-lg" />
                             </div>
                         </div>
                     </section>
 
                     {/* ABOUT FINDBACK */}
-                    <section className="mx-auto max-w-7xl px-5 py-14 lg:px-8">
+                    <section className="fb-fade-up fb-delay-1 mx-auto max-w-7xl px-5 py-14 lg:px-8">
                         <div className="grid items-center gap-10 md:grid-cols-2">
 
                             <div>
@@ -209,7 +210,7 @@ const About = () => {
                     </section>
 
                     {/* MISSION AND VISION */}
-                    <section className="border-y border-emerald-100/50 dark:border-[#2A2D35] bg-white/60 dark:bg-[#181A20]/60 backdrop-blur-[14px]">
+                    <section className="fb-fade-up fb-delay-2 border-y border-emerald-100/50 dark:border-[#2A2D35] bg-white/60 dark:bg-[#181A20]/60 backdrop-blur-[14px]">
                         <div className="mx-auto grid max-w-7xl gap-6 px-5 py-12 md:grid-cols-2 lg:px-8">
 
                             <div className="rounded-2xl border border-emerald-100 dark:border-[#2A2D35] bg-emerald-50/70 dark:bg-[#1E2028] p-7">
@@ -250,7 +251,7 @@ const About = () => {
                     </section>
 
                     {/* HOW IT WORKS */}
-                    <section className="mx-auto max-w-7xl px-5 py-14 lg:px-8">
+                    <section className="fb-fade-up fb-delay-2 mx-auto max-w-7xl px-5 py-14 lg:px-8">
 
                         <div className="mx-auto mb-10 max-w-2xl text-center">
                             <span className="text-xs font-bold tracking-wider text-emerald-700 dark:text-emerald-400">
@@ -300,7 +301,7 @@ const About = () => {
                     </section>
 
                     {/* CORE VALUES */}
-                    <section className="border-y border-emerald-100/50 dark:border-[#2A2D35] bg-white/60 dark:bg-[#181A20]/60 backdrop-blur-[14px]">
+                    <section className="fb-fade-up fb-delay-3 border-y border-emerald-100/50 dark:border-[#2A2D35] bg-white/60 dark:bg-[#181A20]/60 backdrop-blur-[14px]">
                         <div className="mx-auto max-w-7xl px-5 py-14 lg:px-8">
 
                             <div className="mb-9 text-center">

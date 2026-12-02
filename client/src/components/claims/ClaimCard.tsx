@@ -77,12 +77,18 @@ export default function ClaimCard({ claim, onViewDetails, onCancelClaim }: Claim
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
           {/* Claim Item Image */}
           <div className="relative h-44 w-full shrink-0 overflow-hidden rounded-xl bg-emerald-50/50 sm:h-32 sm:w-36">
-            <img
-              src={claim.image || 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=600'}
-              alt={claim.itemName}
-              className="h-full w-full object-cover transition duration-300 hover:scale-105"
-              loading="lazy"
-            />
+            {claim.image ? (
+              <img
+                src={claim.image}
+                alt={claim.itemName}
+                className="h-full w-full object-cover transition duration-300 hover:scale-105"
+                loading="lazy"
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center text-emerald-700/40">
+                <CalendarDays size={28} />
+              </div>
+            )}
             <div className="absolute left-2.5 top-2.5">
               <span className="rounded-md bg-emerald-950/80 backdrop-blur-sm px-2 py-0.5 text-[10px] font-semibold text-white">
                 {claim.category}

@@ -118,7 +118,7 @@ const MyReports = () => {
                     type: "Lost",
                     category: item.category || "Other",
                     description: item.description,
-                    image: item.image || "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=600",
+                    image: item.image || "",
                     location: item.location,
                     submittedDate: formatReportDate(item.createdAt || item.date),
                     status: mapBackendStatus(item.approvalStatus, item.status),
@@ -131,7 +131,7 @@ const MyReports = () => {
                     type: "Found",
                     category: item.category || "Other",
                     description: item.description,
-                    image: item.image || "https://images.unsplash.com/photo-1546435770-a3e426bf472b?w=600",
+                    image: item.image || "",
                     location: item.foundLocation,
                     submittedDate: formatReportDate(item.createdAt || item.foundDate),
                     status: mapBackendStatus(item.approvalStatus, item.status),
@@ -208,7 +208,7 @@ const MyReports = () => {
             <div className="mx-auto max-w-7xl">
 
                 {/* Page Header */}
-                <div className="mb-7 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between animate-[fadeUp_.5s_ease-out]">
+                <div className="fb-fade-up mb-7 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#789080] dark:text-[#9CA3AF]">
                             <span>Student Portal</span>
@@ -234,7 +234,7 @@ const MyReports = () => {
                 </div>
 
                 {/* Statistics */}
-                <div className="mb-7 grid grid-cols-2 gap-3 lg:grid-cols-4">
+                <div className="fb-fade-up fb-delay-1 mb-7 grid grid-cols-2 gap-3 lg:grid-cols-4">
                     {statistics.map((stat, index) => (
                         <div
                             key={stat.label}
@@ -268,7 +268,7 @@ const MyReports = () => {
                 </div>
 
                 {/* Main Reports Container */}
-                <div className="glass-panel overflow-hidden rounded-2xl shadow-xl">
+                <div className="fb-fade-up fb-delay-2 glass-panel overflow-hidden rounded-2xl shadow-xl">
 
                     {/* Search and Filters */}
                     <div className="border-b border-[#EDF0EA] dark:border-[#2A2D35] p-4 sm:p-5">
@@ -383,11 +383,17 @@ const MyReports = () => {
                                 >
                                     {/* Item Image */}
                                     <div className="relative h-40 w-full shrink-0 overflow-hidden rounded-lg bg-[#F4F6F0] dark:bg-[#2A2D35] sm:h-28 sm:w-32">
-                                        <img
-                                            src={report.image}
-                                            alt={report.itemName}
-                                            className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
-                                        />
+                                        {report.image ? (
+                                            <img
+                                                src={report.image}
+                                                alt={report.itemName}
+                                                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-110"
+                                            />
+                                        ) : (
+                                            <div className="flex h-full w-full items-center justify-center text-[#849187] dark:text-[#6B7280]">
+                                                <Package size={28} />
+                                            </div>
+                                        )}
 
                                         <div className="absolute left-2 top-2">
                                             <TypeBadge type={report.type} />

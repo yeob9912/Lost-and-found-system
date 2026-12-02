@@ -71,9 +71,9 @@ export default function AdminDashboard() {
 
     return (
         <AdminLayout>
-            <div className="animate-in fade-in slide-in-from-bottom-4 duration-500 space-y-8">
+            <div className="space-y-8">
                 {/* Header Section */}
-                <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+                <div className="fb-fade-up flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                     <div>
                         <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
                             <Shield size={14} /> FindBack System Command Center
@@ -96,7 +96,7 @@ export default function AdminDashboard() {
                 </div>
 
                 {/* Key Metrics Statistics Cards */}
-                <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                <div className="fb-fade-up fb-delay-1 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     <StatisticsCard
                         title="Registered Users"
                         value={loading ? "—" : stats?.totalUsers ?? 0}
@@ -128,7 +128,7 @@ export default function AdminDashboard() {
                 </div>
 
                 {/* Total Items Overview */}
-                <div className="glass-panel rounded-3xl p-6">
+                <div className="fb-fade-up fb-delay-2 glass-panel rounded-3xl p-6">
                     <div className="mb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                         <div>
                             <h2 className="text-base font-bold text-[#111827] dark:text-[#F3F4F6] flex items-center gap-2">
@@ -213,7 +213,7 @@ export default function AdminDashboard() {
                   2. Item Status Distribution Pie Chart
                   3. Item Recovery Trends Line Chart
                 */}
-                <div className="space-y-6">
+                <div className="fb-fade-up fb-delay-2 space-y-6">
                     <div className="flex items-center justify-between">
                         <div>
                             <h2 className="text-lg font-bold text-[#111827] dark:text-[#F3F4F6] flex items-center gap-2">
@@ -253,7 +253,7 @@ export default function AdminDashboard() {
                 </div>
 
                 {/* Operations & Pending Review Quick Panel */}
-                <div className="grid gap-6 lg:grid-cols-3">
+                <div className="fb-fade-up fb-delay-3 grid gap-6 lg:grid-cols-3">
                     {/* Pending Operational Summary */}
                     <div className="glass-panel rounded-3xl p-6 lg:col-span-2">
                         <div className="flex items-center justify-between">

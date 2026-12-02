@@ -22,6 +22,8 @@ import ReportAbuseModal from "./ReportAbuseModal";
 export interface ModalItem {
     id?: string | number;
     _id?: string;
+    itemType?: "found" | "lost";
+    claimCount?: number;
     name: string;
     category: string;
     brand?: string;
@@ -102,8 +104,11 @@ export default function ItemDetailsModal({ item, onClose }: ItemDetailsModalProp
     if (!activeItem || typeof document === "undefined") return null;
 
     const normalizedStatus = (activeItem.status || "Lost").trim().toLowerCase();
-    const isFound = normalizedStatus === "found";
-    const isUnavailable = normalizedStatus === "claimed" || normalizedStatus === "returned";
+    const isFound = activeItem.itemType
+        ? activeItem.itemType === "found"
+        : ["found", "available", "claimed"].includes(normalizedStatus);
+    const isReturned = normalizedStatus === "returned";
+    const claimCount = Number(activeItem.claimCount ?? 0);
 
     const reporterName =
         typeof activeItem.reportedBy === "string"
@@ -187,12 +192,24 @@ export default function ItemDetailsModal({ item, onClose }: ItemDetailsModalProp
 
                         {/* Right Column: Complete Item Details (No Approved status pill) */}
                         <div className="md:col-span-7 flex flex-col">
-                            <h2
-                                id="item-details-modal-title"
-                                className="pr-8 text-2xl sm:text-[26px] font-extrabold tracking-tight text-gray-900 dark:text-white leading-tight"
-                            >
-                                {activeItem.name}
-                            </h2>
+                            <div className="pr-8 flex flex-wrap items-center gap-2.5">
+                                <h2
+                                    id="item-details-modal-title"
+                                    className="text-2xl sm:text-[26px] font-extrabold tracking-tight text-gray-900 dark:text-white leading-tight"
+                                >
+                                    {activeItem.name}
+                                </h2>
+                                {claimCount > 0 && (
+                                    <span className="inline-flex items-center rounded-full bg-amber-100 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 px-3 py-0.5 text-xs font-bold text-amber-800 dark:text-amber-300">
+                                        {claimCount} Claimed
+                                    </span>
+                                )}
+                                {isReturned && (
+                                    <span className="inline-flex items-center rounded-full bg-blue-100 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800/60 px-3 py-0.5 text-xs font-bold text-blue-800 dark:text-blue-300">
+                                        Returned
+                                    </span>
+                                )}
+                            </div>
 
                             {/* Key-Value Details Grid */}
                             <div className="mt-5 space-y-3 text-sm">
@@ -275,17 +292,19 @@ export default function ItemDetailsModal({ item, onClose }: ItemDetailsModalProp
                             <div className="mt-5 flex items-center gap-3.5 rounded-2xl border border-blue-200/80 dark:border-slate-700/70 bg-blue-50/70 dark:bg-[#162038]/85 px-4 py-3.5">
                                 <Lightbulb size={20} className="shrink-0 text-amber-500 dark:text-amber-400" />
                                 <p className="text-xs sm:text-sm font-medium text-blue-900 dark:text-sky-300 leading-snug">
-                                    {isUnavailable
-                                        ? "This item has already been claimed or returned."
-                                        : isFound
-                                          ? "If this item belongs to you, please claim this item."
-                                          : "If you have found this item, please report a match."}
+                                    {isReturned
+                                        ? "This item has been returned to its rightful owner."
+                                        : isFound && claimCount > 0
+                                          ? `${claimCount} Claimed — this item currently has ${claimCount} submitted claim request${claimCount > 1 ? "s" : ""} under review. You may still submit a claim if it belongs to you.`
+                                          : isFound
+                                            ? "If this item belongs to you, please claim this item."
+                                            : "If you have found this item, please report a match."}
                                 </p>
                             </div>
 
                             {/* Action Buttons */}
                             <div className="mt-6 flex flex-wrap items-center gap-3">
-                                {!isUnavailable && (
+                                {!isReturned && (
                                     <button
                                         type="button"
                                         onClick={handleAction}

@@ -12,6 +12,7 @@ import {
     approveLostItem,
     rejectLostItem,
     confirmLostItemReturn,
+    toggleLostItemVisibility,
 } from "../controllers/lostItemController";
 
 import upload from "../middleware/uploadMiddleware";
@@ -82,6 +83,14 @@ router.patch(
     protect,
     adminOnly,
     confirmLostItemReturn
+);
+
+// Admin: toggle public visibility (hide / show on public Lost Items page)
+router.patch(
+    "/admin/:id/visibility",
+    protect,
+    adminOnly,
+    toggleLostItemVisibility
 );
 
 // Admin: delete any lost item report

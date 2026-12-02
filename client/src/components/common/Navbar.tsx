@@ -19,7 +19,7 @@ import {
   Moon,
 } from 'lucide-react';
 import { getCurrentUser, logoutUser, getUserProfileImage, verifySession, getToken, type AuthUser } from '../../services/authService';
-import { useTheme } from '../../context/ThemeContext';
+import { useTheme } from '../../context/useTheme';
 import NotificationDropdown from './NotificationDropdown';
 import LogoutConfirmModal from './LogoutConfirmModal';
 import {

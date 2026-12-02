@@ -27,6 +27,8 @@ export interface ILostItem extends Document {
 
     status: LostItemStatus;
     approvalStatus: ApprovalStatus;
+    claimCount: number;
+    isHidden: boolean;
 
     rejectionReason?: string;
 
@@ -106,12 +108,12 @@ const lostItemSchema = new Schema<ILostItem>(
 
         image: {
             type: String,
-            required: [true, "Item image is required"],
+            default: "",
         },
 
         imagePublicId: {
             type: String,
-            required: [true, "Image public ID is required"],
+            default: "",
         },
 
         // Actual item recovery status
@@ -126,6 +128,15 @@ const lostItemSchema = new Schema<ILostItem>(
             type: String,
             enum: ["pending", "approved", "rejected"],
             default: "pending",
+        },
+        claimCount: {
+            type: Number,
+            default: 0,
+            min: 0,
+        },
+        isHidden: {
+            type: Boolean,
+            default: false,
         },
 
         rejectionReason: {

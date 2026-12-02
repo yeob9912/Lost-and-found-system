@@ -16,77 +16,19 @@ import {
     CalendarDays,
     Eye,
     ClipboardList,
+    PackageSearch,
 } from 'lucide-react';
 
 export default function Home() {
     const [selectedItem, setSelectedItem] = useState<ModalItem | null>(null);
     const [searchTerm, setSearchTerm] = useState('');
-
-    // Sample fallback items when server is offline or no approved items exist yet.
-    const sampleItems = [
-        {
-            id: 1,
-            name: 'Green wireless headphones',
-            category: 'Electronics',
-            brand: 'Sony',
-            color: 'Green',
-            description:
-                'Wireless headphones with padded ear cushions and Bluetooth connectivity.',
-            location: 'Central Library',
-            date: '21 Oct 2026',
-            image:
-                'https://images.unsplash.com/photo-1546435770-a3e426bf472b?auto=format&fit=crop&q=85&w=800',
-            status: 'Found',
-        },
-        {
-            id: 2,
-            name: 'Cream insulated bottle',
-            category: 'Personal Belongings',
-            brand: 'Unknown',
-            color: 'Cream',
-            description:
-                'A cream-colored insulated water bottle with a stainless-steel lid.',
-            location: 'Student Centre',
-            date: '22 Oct 2026',
-            image:
-                'https://images.unsplash.com/photo-1602143407151-7111542de6e8?auto=format&fit=crop&q=85&w=800',
-            status: 'Lost',
-        },
-        {
-            id: 3,
-            name: 'Navy canvas backpack',
-            category: 'Bags',
-            brand: 'Unknown',
-            color: 'Navy Blue',
-            description:
-                'A navy-blue backpack suitable for carrying books and a laptop.',
-            location: 'Science Building',
-            date: '22 Oct 2026',
-            image:
-                'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&q=85&w=800',
-            status: 'Claimed',
-        },
-        {
-            id: 4,
-            name: 'Terracotta notebook',
-            category: 'Books and Stationery',
-            brand: 'Unknown',
-            color: 'Terracotta',
-            description:
-                'A terracotta-colored notebook with a hardcover and lined pages.',
-            location: 'Arts Building',
-            date: '21 Oct 2026',
-            image:
-                'https://images.unsplash.com/photo-1544716278-ca5e3f4abd8c?auto=format&fit=crop&q=85&w=800',
-            status: 'Found',
-        },
-    ];
-
-    const [items, setItems] = useState<ModalItem[]>(sampleItems);
+    const [items, setItems] = useState<ModalItem[]>([]);
+    const [loading, setLoading] = useState(true);
 
     useEffect(() => {
         let active = true;
         const loadRecentItems = async () => {
+            setLoading(true);
             try {
                 const [lostRes, foundRes] = await Promise.all([
                     fetch('http://localhost:5000/api/lost-items?limit=4'),
@@ -102,6 +44,8 @@ export default function Home() {
                 const normalizedLost = lostList.map((it: any) => ({
                     id: it._id,
                     _id: it._id,
+                    itemType: 'lost' as const,
+                    claimCount: Number(it.claimCount ?? 0),
                     name: it.name,
                     category: it.category,
                     brand: it.brand || 'Unknown',
@@ -109,35 +53,50 @@ export default function Home() {
                     description: it.description,
                     location: it.location,
                     date: it.date ? String(it.date).split('T')[0] : '',
-                    image: it.image,
+                    image: it.image || '',
                     status: it.status === 'returned' ? 'Returned' : 'Lost',
                     _sortDate: new Date(it.createdAt || it.date || 0).getTime(),
                 }));
 
-                const normalizedFound = foundList.map((it: any) => ({
-                    id: it._id,
-                    _id: it._id,
-                    name: it.name,
-                    category: it.category,
-                    brand: it.brand || 'Unknown',
-                    color: it.color || 'Unknown',
-                    description: it.description,
-                    location: it.foundLocation || it.location || 'ASTU Campus',
-                    date: it.foundDate ? String(it.foundDate).split('T')[0] : '',
-                    image: it.image,
-                    status: it.status === 'claimed' ? 'Claimed' : it.status === 'returned' ? 'Returned' : 'Found',
-                    _sortDate: new Date(it.createdAt || it.foundDate || 0).getTime(),
-                }));
+                const normalizedFound = foundList.map((it: any) => {
+                    const claimCount = Number(it.claimCount ?? 0);
+                    return {
+                        id: it._id,
+                        _id: it._id,
+                        itemType: 'found' as const,
+                        claimCount,
+                        name: it.name,
+                        category: it.category,
+                        brand: it.brand || 'Unknown',
+                        color: it.color || 'Unknown',
+                        description: it.description,
+                        location: it.foundLocation || it.location || 'ASTU Campus',
+                        date: it.foundDate ? String(it.foundDate).split('T')[0] : '',
+                        image: it.image || '',
+                        status: it.status === 'returned'
+                            ? 'Returned'
+                            : it.status === 'claimed' || claimCount > 0
+                                ? 'Claimed'
+                                : 'Found',
+                        _sortDate: new Date(it.createdAt || it.foundDate || 0).getTime(),
+                    };
+                });
 
                 const combined = [...normalizedLost, ...normalizedFound]
                     .sort((a, b) => b._sortDate - a._sortDate)
                     .slice(0, 4);
 
-                if (active && combined.length > 0) {
+                if (active) {
                     setItems(combined);
                 }
             } catch {
-                // Keep sample fallback when offline
+                if (active) {
+                    setItems([]);
+                }
+            } finally {
+                if (active) {
+                    setLoading(false);
+                }
             }
         };
 
@@ -476,36 +435,56 @@ export default function Home() {
                     </div>
 
                     {/* Item Cards */}
-                    <div className="grid grid-cols-1 items-start gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                    {loading ? (
+                        <div className="grid grid-cols-1 items-start gap-6 sm:grid-cols-2 lg:grid-cols-4">
+                            {[1, 2, 3, 4].map((n) => (
+                                <div key={n} className="glass-card h-80 animate-pulse rounded-2xl border border-gray-200/70 dark:border-[#2A2D35]" />
+                            ))}
+                        </div>
+                    ) : filteredItems.length > 0 ? (
+                        <div className="grid grid-cols-1 items-start gap-6 sm:grid-cols-2 lg:grid-cols-4">
 
-                        {filteredItems.map((item, index) => (
+                            {filteredItems.map((item, index) => (
 
-                            <article
-                                key={item.id}
-                                onClick={() => setSelectedItem(item)}
-                                className={`fb-fade-up group cursor-pointer overflow-hidden rounded-2xl glass-card border border-gray-200/70 dark:border-[#2A2D35] transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-2xl hover:border-emerald-500/40 dark:hover:border-emerald-500/40 active:scale-[0.98] active:translate-y-0 fb-delay-${index + 1}`}
-                            >
+                                <article
+                                    key={item.id}
+                                    onClick={() => setSelectedItem(item)}
+                                    className={`fb-fade-up group cursor-pointer overflow-hidden rounded-2xl glass-card border border-gray-200/70 dark:border-[#2A2D35] transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-2xl hover:border-emerald-500/40 dark:hover:border-emerald-500/40 active:scale-[0.98] active:translate-y-0 fb-delay-${index + 1}`}
+                                >
 
-                                {/* Item Image */}
-                                <div className="relative h-48 overflow-hidden bg-gray-100 dark:bg-gray-800">
+                                    {/* Item Image */}
+                                    <div className="relative h-48 overflow-hidden bg-gray-100 dark:bg-gray-800">
 
-                                    <img
-                                        src={item.image}
-                                        alt={item.name}
-                                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                                    />
+                                        {item.image ? (
+                                            <img
+                                                src={item.image}
+                                                alt={item.name}
+                                                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                            />
+                                        ) : (
+                                            <div className="flex h-full w-full items-center justify-center text-gray-300 dark:text-gray-600">
+                                                <PackageSearch className="h-12 w-12" />
+                                            </div>
+                                        )}
 
                                     {/* Category Badge */}
                                     <span className="absolute right-3 top-3 rounded-full border border-white/70 dark:border-[#2A2D35] bg-emerald-100/95 dark:bg-[#181A20]/95 px-3 py-2 text-[11px] font-semibold text-emerald-950 dark:text-emerald-300 shadow-sm">
                                         {item.category}
                                     </span>
 
-                                    {/* Status Badge */}
-                                    <span
-                                        className={`absolute bottom-3 left-3 rounded-full px-3 py-1.5 text-[11px] font-bold shadow-sm ${getStatusStyle(item.status)}`}
-                                    >
-                                        {item.status}
-                                    </span>
+                                    {/* Status & Claim Count Badges */}
+                                    <div className="absolute bottom-3 left-3 flex flex-wrap items-center gap-1.5">
+                                        <span
+                                            className={`rounded-full px-3 py-1.5 text-[11px] font-bold shadow-sm ${getStatusStyle(item.status)}`}
+                                        >
+                                            {item.status}
+                                        </span>
+                                        {(item.claimCount ?? 0) > 0 && (
+                                            <span className="rounded-full bg-amber-500/95 px-2.5 py-1.5 text-[11px] font-bold text-white shadow-sm backdrop-blur-xs">
+                                                {item.claimCount} Claimed
+                                            </span>
+                                        )}
+                                    </div>
 
                                 </div>
 
@@ -545,11 +524,8 @@ export default function Home() {
 
                         ))}
 
-                    </div>
-
-                    {/* No Results */}
-                    {filteredItems.length === 0 && (
-
+                        </div>
+                    ) : (
                         <div className="rounded-2xl border border-dashed border-gray-300 dark:border-[#2A2D35] py-16 text-center">
 
                             <Search className="mx-auto mb-3 h-10 w-10 text-gray-300 dark:text-gray-600" />
@@ -559,11 +535,12 @@ export default function Home() {
                             </h3>
 
                             <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">
-                                Try searching with another item name or keyword.
+                                {items.length === 0
+                                    ? 'No approved lost or found items have been published yet.'
+                                    : 'Try searching with another item name or keyword.'}
                             </p>
 
                         </div>
-
                     )}
 
                 </section>

@@ -80,12 +80,18 @@ export default function FoundItemCard({ item, onViewDetails, onClaim }: FoundIte
       <div>
         {/* Item Image with Badges */}
         <div className="relative h-52 w-full overflow-hidden bg-emerald-50/50">
-          <img
-            src={item.image || 'https://images.unsplash.com/photo-1546435770-a3e426bf472b?w=800'}
-            alt={item.name}
-            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-            loading="lazy"
-          />
+          {item.image ? (
+            <img
+              src={item.image}
+              alt={item.name}
+              className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+              loading="lazy"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center text-emerald-700/40">
+              <Tag size={36} />
+            </div>
+          )}
 
           <div className="absolute left-3.5 top-3.5">
             <span className="rounded-full bg-emerald-800 px-3 py-1 text-xs font-bold text-white shadow-md">

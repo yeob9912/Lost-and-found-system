@@ -82,12 +82,18 @@ export default function LostItemCard({ item, onViewDetails, onReportMatch }: Los
       <div>
         {/* Item Image & Overlay Badges */}
         <div className="relative h-52 w-full overflow-hidden bg-emerald-50/50">
-          <img
-            src={item.image || 'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=900'}
-            alt={item.name}
-            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-            loading="lazy"
-          />
+          {item.image ? (
+            <img
+              src={item.image}
+              alt={item.name}
+              className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+              loading="lazy"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center text-emerald-700/40">
+              <Tag size={36} />
+            </div>
+          )}
 
           <div className="absolute left-3.5 top-3.5">
             <span className="rounded-full bg-red-500 px-3 py-1 text-xs font-bold text-white shadow-md">

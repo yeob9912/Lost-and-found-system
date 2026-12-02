@@ -194,7 +194,7 @@ const MyClaims = () => {
             <Navbar />
             <div className="max-w-7xl mx-auto w-full px-4 py-8 sm:px-6 lg:px-10 flex-1">
                 {/* Page Heading */}
-                <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div className="fb-fade-up mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                     <div className="flex items-center gap-3">
                         <div className="w-11 h-11 rounded-xl bg-[#E2EBDF] dark:bg-emerald-950/60 flex items-center justify-center">
                             <FileText className="text-[#2D5A46] dark:text-emerald-400" size={23} />
@@ -221,7 +221,7 @@ const MyClaims = () => {
                 </div>
 
                 {/* Statistics Cards */}
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+                <div className="fb-fade-up fb-delay-1 grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
                     <div className="glass-card rounded-2xl p-5 shadow-sm transition hover:-translate-y-0.5">
                         <div className="flex items-center justify-between mb-3">
                             <span className="text-sm text-[#718276] dark:text-[#9CA3AF] font-medium">
@@ -287,7 +287,7 @@ const MyClaims = () => {
                 )}
 
                 {/* Claims Section */}
-                <div className="glass-panel rounded-2xl shadow-xl overflow-hidden">
+                <div className="fb-fade-up fb-delay-2 glass-panel rounded-2xl shadow-xl overflow-hidden">
                     {/* Search and Filters */}
                     <div className="p-5 sm:p-6 border-b border-[#EDF0EA] dark:border-[#2A2D35]">
                         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">

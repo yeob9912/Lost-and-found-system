@@ -22,6 +22,7 @@ import {
     getMyContactMessages,
     type ContactMessageItem,
 } from "../../services/contactService";
+import DirectSupportIllustration from "../../components/contact/DirectSupportIllustration";
 
 const Contact = () => {
     const [currentUser] = useState(() => getCurrentUser());
@@ -141,25 +142,27 @@ const Contact = () => {
                 <Navbar />
                 <main>
                     {/* HERO */}
-                    <section className="relative overflow-hidden bg-emerald-800">
-                        <div className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-emerald-500/20 blur-3xl" />
-
-                        <div className="relative mx-auto max-w-7xl px-5 py-14 lg:px-8">
-                            <div className="max-w-2xl">
-                                <span className="inline-flex items-center gap-2 rounded-full border border-emerald-300/30 bg-emerald-700 px-4 py-2 text-xs font-semibold text-emerald-100">
+                    <section className="relative overflow-hidden border-b border-emerald-100/80 dark:border-[#242C3A] transition-colors">
+                        <div className="relative mx-auto grid max-w-7xl items-center gap-8 px-5 py-10 md:grid-cols-12 lg:gap-10 lg:px-8 lg:py-12">
+                            <div className="fb-fade-up md:col-span-7">
+                                <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">
                                     <MessageCircle size={15} />
                                     DIRECT ADMIN SUPPORT
-                                </span>
+                                </p>
 
-                                <h1 className="mt-5 text-3xl font-extrabold text-white md:text-4xl">
+                                <h1 className="mt-2.5 text-3xl font-extrabold tracking-tight text-gray-900 dark:text-white md:text-4xl">
                                     Get in Touch
                                 </h1>
 
-                                <p className="mt-4 text-sm leading-7 text-emerald-100 md:text-base">
+                                <p className="mt-3.5 max-w-xl text-sm leading-7 text-gray-600 dark:text-gray-300 md:text-base">
                                     Have a question about FindBack, need help with a lost or found
                                     item, or experiencing a technical problem? Send a message
                                     directly to the campus administration team.
                                 </p>
+                            </div>
+
+                            <div className="fb-fade-up fb-delay-1 mt-0 ml-0 mr-0 flex items-center justify-center bg-transparent md:col-span-5">
+                                <DirectSupportIllustration className="mt-0 ml-0 mr-0 w-full max-w-md" />
                             </div>
                         </div>
                     </section>
@@ -168,7 +171,7 @@ const Contact = () => {
                     <section className="mx-auto max-w-7xl px-5 py-14 lg:px-8">
                         <div className="grid items-start gap-8 lg:grid-cols-3">
                             {/* CONTACT INFORMATION */}
-                            <aside className="space-y-5 lg:col-span-1">
+                            <aside className="fb-fade-up fb-delay-1 space-y-5 lg:col-span-1">
                                 <div>
                                     <span className="text-xs font-bold tracking-wider text-emerald-700 dark:text-emerald-400">
                                         CONTACT INFORMATION
@@ -253,7 +256,7 @@ const Contact = () => {
                             </aside>
 
                             {/* CONTACT FORM */}
-                            <section className="glass-panel rounded-2xl p-6 shadow-xl sm:p-8 lg:col-span-2">
+                            <section className="fb-fade-up fb-delay-2 glass-panel rounded-2xl p-6 shadow-xl sm:p-8 lg:col-span-2">
                                 <div className="mb-7">
                                     <span className="text-xs font-bold tracking-wider text-emerald-700 dark:text-emerald-400">
                                         SEND US A MESSAGE
@@ -497,7 +500,7 @@ const Contact = () => {
                     </section>
 
                     {/* FAQ SECTION */}
-                    <section className="border-t border-emerald-100 dark:border-[#2A2D35] bg-white dark:bg-[#181A20]/40">
+                    <section className="fb-fade-up fb-delay-3 border-t border-emerald-100 dark:border-[#2A2D35] bg-white dark:bg-[#181A20]/40">
                         <div className="mx-auto max-w-7xl px-5 py-14 lg:px-8">
                             <div className="mb-8 text-center">
                                 <span className="text-xs font-bold tracking-wider text-emerald-700 dark:text-emerald-400">

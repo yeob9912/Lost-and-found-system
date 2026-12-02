@@ -23,57 +23,6 @@ import AnimatedModal from "../../components/common/AnimatedModal";
 import AuthRequiredModal from "../../components/common/AuthRequiredModal";
 import { getCurrentUser, getToken, verifySession } from "../../services/authService";
 
-const sampleFoundItems = [
-    {
-        id: 1,
-        name: "Green Wireless Headphones",
-        category: "Electronics",
-        brand: "Sony",
-        color: "Green",
-        location: "Central Library",
-        date: "2026-10-21",
-        description: "Wireless Sony headphones with padded ear cushions found on a study desk.",
-        image: "https://images.unsplash.com/photo-1546435770-a3e426bf472b?auto=format&fit=crop&w=800&q=85",
-        status: "Found",
-    },
-    {
-        id: 2,
-        name: "Navy Canvas Backpack",
-        category: "Bags",
-        brand: "Unknown",
-        color: "Navy Blue",
-        location: "Science Building",
-        date: "2026-10-22",
-        description: "A navy-blue backpack suitable for carrying books, left near Lecture Hall 3.",
-        image: "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?auto=format&fit=crop&w=800&q=85",
-        status: "Found",
-    },
-    {
-        id: 3,
-        name: "Scientific Calculator",
-        category: "Educational Materials",
-        brand: "Casio",
-        color: "Black",
-        location: "Engineering Lab 2",
-        date: "2026-10-24",
-        description: "Casio scientific calculator with sliding hard cover found on lab bench.",
-        image: "https://images.unsplash.com/photo-1594980596870-8aa52a78d8cd?auto=format&fit=crop&w=800&q=85",
-        status: "Found",
-    },
-    {
-        id: 4,
-        name: "Student ID Card with Blue Lanyard",
-        category: "Personal Items",
-        brand: "ASTU",
-        color: "Blue",
-        location: "Main Cafeteria",
-        date: "2026-10-25",
-        description: "ASTU Student ID card in a transparent card holder attached to a university blue lanyard.",
-        image: "https://images.unsplash.com/photo-1589829545856-d10d557cf95f?auto=format&fit=crop&w=800&q=85",
-        status: "Found",
-    },
-];
-
 const categories = [
     "All Categories",
     "Electronics",
@@ -117,6 +66,7 @@ export default function FoundItems() {
                         const normalized = apiItems.map((it) => ({
                             id: it._id || it.id,
                             _id: it._id,
+                            itemType: "found",
                             name: it.name,
                             category: it.category || "Other",
                             brand: it.brand || "Unknown",
@@ -128,14 +78,13 @@ export default function FoundItems() {
                                   ? String(it.date).split("T")[0]
                                   : new Date().toISOString().split("T")[0],
                             description: it.description,
-                            image:
-                                it.image ||
-                                "https://images.unsplash.com/photo-1546435770-a3e426bf472b?auto=format&fit=crop&w=800&q=85",
+                            image: it.image || "",
+                            claimCount: Number(it.claimCount ?? 0),
                             status:
-                                it.status === "claimed"
-                                    ? "Claimed"
-                                    : it.status === "returned"
-                                      ? "Returned"
+                                it.status === "returned"
+                                    ? "Returned"
+                                    : it.status === "claimed" || Number(it.claimCount ?? 0) > 0
+                                      ? "Claimed"
                                       : "Found",
                             reportedBy:
                                 it.reportedBy?.fullName ||
@@ -144,12 +93,11 @@ export default function FoundItems() {
                         setItems(normalized);
                     }
                 } else if (isMounted) {
-                    setItems(sampleFoundItems);
+                    setItems([]);
                 }
             } catch {
-                // Keep sample items only if backend is offline
                 if (isMounted) {
-                    setItems(sampleFoundItems);
+                    setItems([]);
                 }
             } finally {
                 if (isMounted) {
@@ -200,8 +148,9 @@ export default function FoundItems() {
                 <Navbar />
 
                 {/* Hero Section */}
-                <section className="relative overflow-hidden border-b border-emerald-100/80 dark:border-[#242C3A] bg-gradient-to-br from-emerald-50/90 via-white/85 to-teal-50/85 dark:from-[#0C171B]/95 dark:via-[#111827]/90 dark:to-[#0A1916]/95 transition-colors">
+                <section className="relative overflow-hidden border-b border-emerald-100/80 dark:border-[#242C3A] bg-white/85 dark:bg-[#0D161A]/95 transition-colors duration-300">
                     {/* Subtle CSS atmospheric glow & hairline decorative accent */}
+                    <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-br from-emerald-500/[0.06] via-transparent to-teal-500/[0.07] dark:from-emerald-500/[0.08] dark:to-cyan-500/[0.06]" />
                     <div className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-emerald-400/15 dark:bg-emerald-500/15 blur-3xl" />
                     <div className="pointer-events-none absolute -bottom-24 left-1/4 h-56 w-56 rounded-full bg-teal-400/15 dark:bg-cyan-500/10 blur-3xl" />
                     <div
@@ -210,7 +159,7 @@ export default function FoundItems() {
                     />
 
                     <div className="relative mx-auto max-w-7xl px-5 py-7 sm:py-9 lg:px-8">
-                        <div className="max-w-2xl">
+                        <div className="fb-fade-up max-w-2xl">
                             <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">
                                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                                 ASTU Found Items Registry
@@ -255,7 +204,7 @@ export default function FoundItems() {
                 {/* Main Content */}
                 <main id="found-items-list" className="mx-auto max-w-7xl px-5 py-8 sm:py-10 lg:px-8">
                     {/* Search and Category Filters */}
-                    <div className="glass-panel mb-6 space-y-4 rounded-2xl p-4 shadow-lg sm:p-5">
+                    <div className="fb-fade-up fb-delay-1 glass-panel mb-6 space-y-4 rounded-2xl p-4 shadow-lg sm:p-5">
                         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                             <div className="relative flex-1">
                                 <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500" size={19} />
@@ -301,23 +250,42 @@ export default function FoundItems() {
                             ))}
                         </div>
                     ) : filteredItems.length > 0 ? (
-                        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                        <div className="fb-fade-up fb-delay-2 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
                             {filteredItems.map((item) => (
                                 <article
                                     key={item.id || item._id}
-                                    onClick={() => setSelectedItem({ ...item, status: item.status || "Found" })}
+                                    onClick={() => setSelectedItem({ ...item, itemType: "found", status: item.status || "Found" })}
                                     className="glass-card group cursor-pointer flex flex-col justify-between overflow-hidden rounded-2xl border border-gray-200/70 dark:border-[#2A2D35] transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-2xl hover:border-emerald-500/40 dark:hover:border-emerald-500/40 active:scale-[0.98] active:translate-y-0"
                                 >
                                     <div>
                                         <div className="relative h-52 w-full overflow-hidden bg-gray-100 dark:bg-gray-800">
-                                            <img
-                                                src={item.image}
-                                                alt={item.name}
-                                                className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                                            />
-                                            <span className="absolute left-3 top-3 rounded-full bg-emerald-100 dark:bg-emerald-950/80 px-3 py-1 text-xs font-bold text-emerald-800 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 shadow-sm">
+                                            {item.image ? (
+                                                <img
+                                                    src={item.image}
+                                                    alt={item.name}
+                                                    className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+                                                />
+                                            ) : (
+                                                <div className="flex h-full w-full items-center justify-center text-gray-300 dark:text-gray-600">
+                                                    <PackageSearch size={44} />
+                                                </div>
+                                            )}
+                                            <span
+                                                className={`absolute left-3 top-3 rounded-full px-3 py-1 text-xs font-bold border shadow-sm ${
+                                                    item.status === "Returned"
+                                                        ? "bg-blue-100 dark:bg-blue-950/90 text-blue-800 dark:text-blue-300 border-blue-200 dark:border-blue-800"
+                                                        : item.status === "Claimed"
+                                                          ? "bg-amber-100 dark:bg-amber-950/90 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800"
+                                                          : "bg-emerald-100 dark:bg-emerald-950/80 text-emerald-800 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800"
+                                                }`}
+                                            >
                                                 {item.status}
                                             </span>
+                                            {(item.claimCount || 0) > 0 && (
+                                                <span className="absolute right-3 top-3 rounded-full bg-slate-900/85 dark:bg-amber-500/95 px-3 py-1 text-xs font-bold text-white dark:text-slate-950 shadow-sm backdrop-blur-xs">
+                                                    {item.claimCount} Claimed
+                                                </span>
+                                            )}
                                         </div>
 
                                         <div className="p-6">
@@ -350,7 +318,7 @@ export default function FoundItems() {
                                                     type="button"
                                                     onClick={(e) => {
                                                         e.stopPropagation();
-                                                        setSelectedItem({ ...item, status: item.status || "Found" });
+                                                        setSelectedItem({ ...item, itemType: "found", status: item.status || "Found" });
                                                     }}
                                                     className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 px-4 py-2.5 text-xs font-bold text-emerald-900 dark:text-emerald-300 transition-all duration-300 group-hover:bg-emerald-800 group-hover:text-white dark:group-hover:bg-emerald-600 dark:group-hover:text-white active:scale-[0.98] cursor-pointer"
                                                 >

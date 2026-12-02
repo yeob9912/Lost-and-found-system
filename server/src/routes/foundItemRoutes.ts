@@ -12,6 +12,7 @@ import {
     approveFoundItem,
     rejectFoundItem,
     confirmFoundItemReturn,
+    toggleFoundItemVisibility,
 } from "../controllers/foundItemController";
 
 import { protect, adminOnly, studentOnly } from "../middleware/authMiddleware";
@@ -37,6 +38,12 @@ router.patch(
     protect,
     adminOnly,
     confirmFoundItemReturn
+);
+router.patch(
+    "/admin/:id/visibility",
+    protect,
+    adminOnly,
+    toggleFoundItemVisibility
 );
 router.delete(
     "/admin/:id",

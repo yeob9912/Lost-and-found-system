@@ -67,6 +67,11 @@ export const confirmLostReturn = (id: string, payload?: { returnedTo?: string; r
     });
 export const deleteAdminLostItem = (id: string) =>
     apiFetch(`/lost-items/admin/${id}`, { method: "DELETE" });
+export const toggleLostVisibility = (id: string, isHidden?: boolean) =>
+    apiFetch(`/lost-items/admin/${id}/visibility`, {
+        method: "PATCH",
+        body: JSON.stringify(typeof isHidden === "boolean" ? { isHidden } : {}),
+    });
 
 // ─── Found Items ──────────────────────────────────────────────────────────────
 export const fetchAdminFoundItems = (params?: Record<string, string>) => {
@@ -87,6 +92,11 @@ export const confirmFoundReturn = (id: string, payload?: { returnedTo?: string; 
     });
 export const deleteAdminFoundItem = (id: string) =>
     apiFetch(`/found-items/admin/${id}`, { method: "DELETE" });
+export const toggleFoundVisibility = (id: string, isHidden?: boolean) =>
+    apiFetch(`/found-items/admin/${id}/visibility`, {
+        method: "PATCH",
+        body: JSON.stringify(typeof isHidden === "boolean" ? { isHidden } : {}),
+    });
 
 // ─── Claims ───────────────────────────────────────────────────────────────────
 export const fetchAdminClaims = (params?: Record<string, string>) => {

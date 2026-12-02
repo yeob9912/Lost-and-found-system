@@ -4,7 +4,7 @@ import { Link } from "react-router-dom";
 import AdminSidebar from "./AdminSidebar";
 import NotificationDropdown from "../common/NotificationDropdown";
 import { getCurrentUser, getUserProfileImage } from "../../services/authService";
-import { useTheme } from "../../context/ThemeContext";
+import { useTheme } from "../../context/useTheme";
 
 interface AdminLayoutProps {
     children: React.ReactNode;

@@ -214,7 +214,7 @@ export default function FoundItemForm({ onSuccess, onCancel, isModal = false }: 
         image:
           responseData?.image ||
           imagePreview ||
-          'https://images.unsplash.com/photo-1546435770-a3e426bf472b?auto=format&fit=crop&w=800&q=85',
+          '',
         status: 'Found',
         approvalStatus: responseData?.approvalStatus || 'pending',
         reportedBy: currentUser?.fullName || 'ASTU Good Samaritan',

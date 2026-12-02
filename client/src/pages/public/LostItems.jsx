@@ -35,96 +35,6 @@ import {
     Briefcase,
 } from "lucide-react";
 
-// Sample lost items
-// Replace these sample records with your backend API data.
-
-const lostItems = [
-    {
-        id: 1,
-        name: "HP Laptop",
-        category: "Electronics",
-        brand: "HP",
-        color: "Silver",
-        location: "ASTU Library",
-        date: "2026-10-28",
-        description:
-            "A silver HP laptop was lost around the library study area. It was inside a black laptop bag.",
-        image:
-            "https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=900",
-        status: "Lost",
-    },
-    {
-        id: 2,
-        name: "Black Wallet",
-        category: "Personal Items",
-        brand: "Unknown",
-        color: "Black",
-        location: "Main Cafeteria",
-        date: "2026-10-29",
-        description:
-            "A black wallet was lost near the main cafeteria. It contains personal cards and other belongings.",
-        image:
-            "https://images.unsplash.com/photo-1627123424574-724758594e93?w=900",
-        status: "Lost",
-    },
-    {
-        id: 3,
-        name: "Samsung Phone",
-        category: "Electronics",
-        brand: "Samsung",
-        color: "Blue",
-        location: "Engineering Block",
-        date: "2026-10-30",
-        description:
-            "A blue Samsung smartphone was reported missing around the Engineering Block.",
-        image:
-            "https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?w=900",
-        status: "Lost",
-    },
-    {
-        id: 4,
-        name: "Student Backpack",
-        category: "Bags",
-        brand: "Unknown",
-        color: "Black",
-        location: "ASTU Dormitory",
-        date: "2026-10-31",
-        description:
-            "A black student backpack was lost near the dormitory entrance. It contains educational materials.",
-        image:
-            "https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=900",
-        status: "Lost",
-    },
-    {
-        id: 5,
-        name: "Wrist Watch",
-        category: "Accessories",
-        brand: "Casio",
-        color: "Silver",
-        location: "Sports Field",
-        date: "2026-11-01",
-        description:
-            "A silver Casio wristwatch was lost around the university sports field.",
-        image:
-            "https://images.unsplash.com/photo-1523275335684-37898b6baf30?w=900",
-        status: "Lost",
-    },
-    {
-        id: 6,
-        name: "Mathematics Notebook",
-        category: "Educational Materials",
-        brand: "Unknown",
-        color: "Blue",
-        location: "Classroom Block",
-        date: "2026-11-02",
-        description:
-            "A blue mathematics notebook was lost in one of the classrooms. It contains handwritten study notes.",
-        image:
-            "https://images.unsplash.com/photo-1531346878377-a5be20888e57?w=900",
-        status: "Lost",
-    },
-];
-
 const categories = [
     "All Categories",
     "Electronics",
@@ -164,6 +74,7 @@ const LostItems = () => {
                         const normalized = apiItems.map((it) => ({
                             id: it._id || it.id,
                             _id: it._id,
+                            itemType: 'lost',
                             name: it.name,
                             category: it.category || "Other",
                             brand: it.brand || 'Unknown',
@@ -171,19 +82,19 @@ const LostItems = () => {
                             location: it.location,
                             date: it.date ? String(it.date).split('T')[0] : new Date().toISOString().split('T')[0],
                             description: it.description,
-                            image: it.image || 'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?w=900',
+                            image: it.image || '',
+                            claimCount: Number(it.claimCount ?? 0),
                             status: it.status === 'match_found' ? 'Match Found' : it.status === 'returned' ? 'Returned' : 'Lost',
                             reportedBy: it.reportedBy?.fullName || (typeof it.reportedBy === 'string' ? it.reportedBy : 'ASTU Student'),
                         }));
                         setItems(normalized);
                     }
                 } else if (isMounted) {
-                    setItems(lostItems);
+                    setItems([]);
                 }
             } catch {
-                // Keep sample items only if backend is offline
                 if (isMounted) {
-                    setItems(lostItems);
+                    setItems([]);
                 }
             } finally {
                 if (isMounted) {
@@ -258,8 +169,9 @@ const LostItems = () => {
 
             {/* ================= HERO SECTION ================= */}
 
-            <section className="relative overflow-hidden border-b border-emerald-100/80 dark:border-[#242C3A] bg-gradient-to-br from-emerald-50/90 via-white/85 to-sky-50/85 dark:from-[#0F1722]/95 dark:via-[#111827]/90 dark:to-[#0C191A]/95 transition-colors">
+            <section className="relative overflow-hidden border-b border-emerald-100/80 dark:border-[#242C3A] bg-white/85 dark:bg-[#0E1620]/95 transition-colors duration-300">
                 {/* Subtle CSS atmospheric glow & hairline decorative accent */}
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-br from-emerald-500/[0.06] via-transparent to-sky-500/[0.07] dark:from-emerald-500/[0.08] dark:to-sky-500/[0.06]" />
                 <div className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-emerald-400/15 dark:bg-emerald-500/15 blur-3xl" />
                 <div className="pointer-events-none absolute -bottom-24 left-1/4 h-56 w-56 rounded-full bg-blue-400/10 dark:bg-sky-500/10 blur-3xl" />
                 <div
@@ -268,7 +180,7 @@ const LostItems = () => {
                 />
 
                 <div className="relative mx-auto max-w-7xl px-5 py-7 sm:py-9 lg:px-8">
-                    <div className="max-w-2xl">
+                    <div className="fb-fade-up max-w-2xl">
                         <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-emerald-700 dark:text-emerald-400">
                             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                             ASTU Lost Items Directory
@@ -321,7 +233,7 @@ const LostItems = () => {
             >
 
                 {/* Section Heading */}
-                <div className="mb-9 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+                <div className="fb-fade-up fb-delay-1 mb-9 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
 
                     <div>
                         <div className="mb-2 flex items-center gap-2 text-sm font-bold text-emerald-700 dark:text-emerald-400">
@@ -348,7 +260,7 @@ const LostItems = () => {
 
                 {/* ================= SEARCH AND FILTER ================= */}
 
-                <div className="glass-panel mb-6 rounded-2xl p-4 shadow-lg sm:p-5">
+                <div className="fb-fade-up fb-delay-1 glass-panel mb-6 rounded-2xl p-4 shadow-lg sm:p-5">
 
                     <div className="mb-5 flex items-center gap-2">
                         <Filter size={19} className="text-emerald-600 dark:text-emerald-400" />
@@ -415,32 +327,38 @@ const LostItems = () => {
                 {/* ================= LOST ITEM CARDS ================= */}
 
                 {loading ? (
-                    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="fb-fade-up fb-delay-2 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
                         {[1, 2, 3].map((n) => (
                             <div key={n} className="glass-card h-96 animate-pulse rounded-2xl border border-gray-200/70 dark:border-[#2A2D35]" />
                         ))}
                     </div>
                 ) : filteredItems.length > 0 ? (
 
-                    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                    <div className="fb-fade-up fb-delay-2 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
 
                         {filteredItems.map((item) => (
 
                             <article
                                 key={item.id || item._id}
-                                onClick={() => setSelectedItem({ ...item, status: item.status || 'Lost' })}
+                                onClick={() => setSelectedItem({ ...item, itemType: 'lost', status: item.status || 'Lost' })}
                                 className="glass-card group cursor-pointer overflow-hidden rounded-2xl border border-gray-200/70 dark:border-[#2A2D35] transition-all duration-300 ease-out hover:-translate-y-1.5 hover:shadow-2xl hover:border-emerald-500/40 dark:hover:border-emerald-500/40 active:scale-[0.98] active:translate-y-0"
                             >
 
                                 {/* Item Image */}
                                 <div className="relative h-56 overflow-hidden bg-emerald-50 dark:bg-emerald-950/20">
 
-                                    <img
-                                        src={item.image}
-                                        alt={item.name}
-                                        className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
-                                        loading="lazy"
-                                    />
+                                    {item.image ? (
+                                        <img
+                                            src={item.image}
+                                            alt={item.name}
+                                            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+                                            loading="lazy"
+                                        />
+                                    ) : (
+                                        <div className="flex h-full w-full items-center justify-center text-gray-300 dark:text-gray-600">
+                                            <PackageSearch size={44} />
+                                        </div>
+                                    )}
 
                                     <div className="absolute left-4 top-4">
                                         <span className="rounded-full bg-red-500 px-3 py-1.5 text-xs font-bold text-white shadow-sm">
@@ -465,9 +383,16 @@ const LostItems = () => {
                                             {item.name}
                                         </h3>
 
-                                        <span className="shrink-0 rounded-md bg-red-50 dark:bg-red-950/50 px-2 py-1 text-[10px] font-bold uppercase text-red-600 dark:text-red-400 border border-red-100 dark:border-red-900/50">
-                                            {item.status}
-                                        </span>
+                                        <div className="flex items-center gap-1.5 shrink-0">
+                                            {(item.claimCount || 0) > 0 && (
+                                                <span className="rounded-md bg-amber-100 dark:bg-amber-950/60 px-2 py-1 text-[10px] font-bold text-amber-800 dark:text-amber-300 border border-amber-200 dark:border-amber-800/60">
+                                                    {item.claimCount} Claimed
+                                                </span>
+                                            )}
+                                            <span className="rounded-md bg-red-50 dark:bg-red-950/50 px-2 py-1 text-[10px] font-bold uppercase text-red-600 dark:text-red-400 border border-red-100 dark:border-red-900/50">
+                                                {item.status}
+                                            </span>
+                                        </div>
                                     </div>
 
                                     {/* Basic Information */}
@@ -492,7 +417,7 @@ const LostItems = () => {
                                         type="button"
                                         onClick={(e) => {
                                             e.stopPropagation();
-                                            setSelectedItem({ ...item, status: item.status || 'Lost' });
+                                            setSelectedItem({ ...item, itemType: 'lost', status: item.status || 'Lost' });
                                         }}
                                         className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-50 dark:bg-emerald-950/60 px-4 py-3 text-sm font-bold text-emerald-800 dark:text-emerald-300 transition-all duration-300 group-hover:bg-emerald-800 group-hover:text-white dark:group-hover:bg-emerald-600 dark:group-hover:text-white active:scale-[0.98] cursor-pointer"
                                     >

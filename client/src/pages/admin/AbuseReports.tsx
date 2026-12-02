@@ -132,8 +132,8 @@ export default function AbuseReports() {
 
     return (
         <AdminLayout title="Abuse Reports" subtitle="Moderation & Safety">
-            <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
-                <div className="mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
+            <div>
+                <div className="fb-fade-up mb-7 flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                     <div>
                         <h1 className="text-2xl font-bold text-[#111827] dark:text-[#F3F4F6]">
                             Abuse Reports
@@ -156,7 +156,7 @@ export default function AbuseReports() {
                     </div>
                 )}
 
-                <div className="mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <div className="fb-fade-up fb-delay-1 mb-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                     <div className="glass-card rounded-2xl p-5 transition-all hover:-translate-y-0.5">
                         <div className="flex items-center justify-between">
                             <p className="text-sm text-[#6B7280] dark:text-[#9CA3AF]">Total Reports</p>
@@ -198,7 +198,7 @@ export default function AbuseReports() {
                     </div>
                 </div>
 
-                <div className="glass-panel overflow-hidden rounded-2xl shadow-xl shadow-black/5 dark:shadow-black/30 transition-colors">
+                <div className="fb-fade-up fb-delay-2 glass-panel overflow-hidden rounded-2xl shadow-xl shadow-black/5 dark:shadow-black/30 transition-colors">
                     <div className="flex flex-col gap-3 border-b border-[#E2E8F0] dark:border-[#2A2D35] p-5 sm:flex-row sm:items-center sm:justify-between">
                         <h2 className="font-bold text-[#111827] dark:text-[#F3F4F6]">Flagged Incidents</h2>
                         <div className="flex flex-col gap-2 sm:flex-row">

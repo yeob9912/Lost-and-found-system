@@ -164,7 +164,7 @@ export default function ClaimForm({
     <div className="min-h-screen bg-[#f5faf7]/85 dark:bg-[#0D0E12]/85 flex flex-col font-sans text-gray-800 dark:text-gray-100 relative z-10 transition-colors">
       <Navbar />
 
-      <main className="flex-1 py-10 px-4 sm:px-6 lg:px-8">
+      <main className="fb-fade-up flex-1 py-10 px-4 sm:px-6 lg:px-8">
         <div className="mx-auto max-w-3xl">
           {/* Top back navigation bar */}
           <div className="mb-6 flex items-center justify-between">

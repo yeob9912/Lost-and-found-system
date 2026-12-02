@@ -197,7 +197,7 @@ export default function LostItemForm({ onSuccess, onCancel, isModal = false }: L
         image:
           responseData?.image ||
           imagePreview ||
-          'https://images.unsplash.com/photo-1553062407-98eeb64c6a62?w=900',
+          '',
         status: 'Lost',
         approvalStatus: responseData?.approvalStatus || 'pending',
         reportedBy: currentUser?.fullName || 'ASTU Student',

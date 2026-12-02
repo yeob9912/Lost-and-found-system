@@ -201,6 +201,11 @@ export const createClaim = async (req: AuthRequest, res: Response) => {
                 status: "pending",
             });
 
+            // Sync total submitted claim/match count on the lost item
+            const totalLostClaims = await Claim.countDocuments({ lostItem: lostItem._id });
+            lostItem.claimCount = totalLostClaims;
+            await lostItem.save();
+
             const admins = await User.find({ role: "admin" }).select("_id");
             await Promise.all([
                 ...admins.map((admin) =>
@@ -238,11 +243,12 @@ export const createClaim = async (req: AuthRequest, res: Response) => {
             });
         }
 
-        // Standard Found Item Claim
+        // Standard Found Item Claim: allow multiple students to submit claims on available or claimed items
         const foundItem = await FoundItem.findOne({
             _id: foundItemId,
             approvalStatus: "approved",
-            status: "available",
+            status: { $in: ["available", "claimed"] },
+            isHidden: { $ne: true },
         });
 
         if (!foundItem) {
@@ -277,6 +283,12 @@ export const createClaim = async (req: AuthRequest, res: Response) => {
             ownershipEvidence: uploadedEvidence,
             status: "pending",
         });
+
+        // Automatically mark found item as Claimed and sync total submitted claim count
+        const totalSubmittedClaims = await Claim.countDocuments({ foundItem: foundItem._id });
+        foundItem.status = "claimed";
+        foundItem.claimCount = totalSubmittedClaims;
+        await foundItem.save();
 
         const admins = await User.find({ role: "admin" }).select("_id");
         await Promise.all(
@@ -636,12 +648,12 @@ export const approveClaim = async (req: AuthRequest, res: Response) => {
         const foundItem = await FoundItem.findOne({
             _id: claim.foundItem,
             approvalStatus: "approved",
-            status: "available",
+            status: { $in: ["available", "claimed"] },
         });
 
         if (!foundItem) {
             return res.status(409).json({
-                message: "This found item is no longer available.",
+                message: "This found item is no longer active.",
             });
         }
 
@@ -731,6 +743,21 @@ export const rejectClaim = async (req: AuthRequest, res: Response) => {
         claim.reviewedBy = new mongoose.Types.ObjectId(adminId);
         claim.reviewedAt = new Date();
         await claim.save();
+
+        // If a found item has zero remaining active/approved claims, revert status from claimed to available
+        // while preserving the submitted claimCount total.
+        if (claim.claimType !== "match" && claim.foundItem) {
+            const activeCount = await Claim.countDocuments({
+                foundItem: claim.foundItem,
+                status: { $in: ["pending", "verification_requested", "response_submitted", "approved"] },
+            });
+            if (activeCount === 0) {
+                await FoundItem.findOneAndUpdate(
+                    { _id: claim.foundItem, status: "claimed" },
+                    { status: "available" }
+                );
+            }
+        }
 
         const isMatch = claim.claimType === "match";
         await sendNotification(

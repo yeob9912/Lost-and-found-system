@@ -10,7 +10,7 @@ Campus lost-and-found processes typically rely on scattered social media posts, 
 
 1. **Centralized Public Registry**
    - Approved **Lost Items** (`/lost-items`) and **Found Items** (`/found-items`) are published in a searchable, category-filtered directory accessible across campus.
-   - Returned found items remain visible on the public Found Items registry as resolved records unless explicitly hidden by an administrator.
+   
 2. **Moderation & Authenticity**
    - Every student-submitted lost or found report starts as `pending` and requires administrator approval before appearing publicly, preventing spam or duplicate listings.
    - Abuse and suspicious post reporting (`/api/abuse-reports`) allows users to flag questionable listings for admin review.

@@ -1,13 +1,4 @@
 # FindBack – ASTU Campus Lost & Found System
-
-\<p align="center">   \<img src="client/src/assets/campus-gate.jpg" alt="ASTU Campus" width="100%" /> \</p>
-
-\<h3 align="center">Find What Matters. Return What Belongs.\</h3>
-
-\<p align="center">   A centralized Lost & Found platform built for   \<strong>Adama Science and Technology University (ASTU)\</strong>. \</p>
-
-\<p align="center">   \<img src="[https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=white](https://img.shields.io/badge/React-18-61DAFB?logo=react\&logoColor=white)" />   \<img src="[https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript\&logoColor=white)" />   \<img src="[https://img.shields.io/badge/Node.js-Backend-339933?logo=nodedotjs&logoColor=white](https://img.shields.io/badge/Node.js-Backend-339933?logo=nodedotjs\&logoColor=white)" />   \<img src="[https://img.shields.io/badge/Express.js-API-000000?logo=express](https://img.shields.io/badge/Express.js-API-000000?logo=express)" />   \<img src="[https://img.shields.io/badge/MongoDB-Database-47A248?logo=mongodb&logoColor=white](https://img.shields.io/badge/MongoDB-Database-47A248?logo=mongodb\&logoColor=white)" />   \<img src="[https://img.shields.io/badge/License-MIT-blue.svg](https://img.shields.io/badge/License-MIT-blue.svg)" /> \</p>
-
 ---
 
 ## About FindBack

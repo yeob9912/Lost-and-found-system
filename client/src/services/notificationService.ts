@@ -1,4 +1,5 @@
 import { getCurrentUser, getToken } from "./authService";
+import { API_BASE_URL } from "../config/api";
 
 export type NotificationType = "Claim" | "Report" | "Item" | "System";
 
@@ -14,9 +15,7 @@ export interface AppNotification {
     link: string;
 }
 
-const API_URL =
-    (import.meta as unknown as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
-    "http://localhost:5000/api";
+const API_URL = API_BASE_URL;
 
 const cacheByRole: Record<"student" | "admin", AppNotification[]> = {
     student: [],
@@ -124,8 +123,8 @@ export const fetchMyNotifications = async (
         const rawList = Array.isArray(data.notifications)
             ? data.notifications
             : Array.isArray(data.data)
-              ? data.data
-              : [];
+                ? data.data
+                : [];
         const normalized = rawList.map((item: any) => normalizeNotification(item, role));
         cacheByRole[role] = normalized;
         emitUpdate(role);

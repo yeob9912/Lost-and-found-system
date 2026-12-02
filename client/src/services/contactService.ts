@@ -1,8 +1,7 @@
 import { getToken } from "./authService";
+import { API_BASE_URL } from "../config/api";
 
-const API_URL =
-    (import.meta as unknown as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
-    "http://localhost:5000";
+const CONTACT_BASE = `${API_BASE_URL}/contact`;
 
 export interface ContactMessageItem {
     _id: string;
@@ -26,7 +25,7 @@ export interface SubmitContactPayload {
 
 export const submitContactMessage = async (payload: SubmitContactPayload) => {
     const token = getToken();
-    const res = await fetch(`${API_URL}/api/contact`, {
+    const res = await fetch(CONTACT_BASE, {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
@@ -45,7 +44,7 @@ export const submitContactMessage = async (payload: SubmitContactPayload) => {
 export const getMyContactMessages = async (): Promise<ContactMessageItem[]> => {
     const token = getToken();
     if (!token) return [];
-    const res = await fetch(`${API_URL}/api/contact/my-messages`, {
+    const res = await fetch(`${CONTACT_BASE}/my-messages`, {
         headers: { Authorization: `Bearer ${token}` },
     });
     const data = await res.json().catch(() => ({}));

@@ -2,6 +2,7 @@ import Navbar from '../../components/common/Navbar';
 import Footer from '../../components/common/Footer';
 import { formatDisplayDate } from '../../components/common/ItemDetails';
 import ItemDetailsModal, { type ModalItem } from '../../components/common/ItemDetailsModal';
+import { API_BASE_URL } from '../../config/api';
 
 import { useEffect, useState } from 'react';
 
@@ -31,8 +32,8 @@ export default function Home() {
             setLoading(true);
             try {
                 const [lostRes, foundRes] = await Promise.all([
-                    fetch('http://localhost:5000/api/lost-items?limit=4'),
-                    fetch('http://localhost:5000/api/found-items?limit=4'),
+                    fetch(`${API_BASE_URL}/lost-items?limit=4`),
+                    fetch(`${API_BASE_URL}/found-items?limit=4`),
                 ]);
 
                 const lostJson = lostRes.ok ? await lostRes.json() : { data: [] };

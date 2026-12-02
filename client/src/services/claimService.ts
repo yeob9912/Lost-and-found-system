@@ -1,9 +1,7 @@
 import { getToken } from "./authService";
+import { API_BASE_URL } from "../config/api";
 
-const API_URL =
-    (import.meta as unknown as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
-    "http://localhost:5000";
-const API_BASE = `${API_URL}/api/claims`;
+const API_BASE = `${API_BASE_URL}/claims`;
 
 export interface VerificationAttachment {
     url: string;

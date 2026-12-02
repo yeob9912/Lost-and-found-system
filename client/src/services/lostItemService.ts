@@ -1,5 +1,6 @@
-const API_URL = "http://localhost:5000/api";
-const BASE_URL = `${API_URL}/lost-items`;
+import { API_BASE_URL } from "../config/api";
+
+const BASE_URL = `${API_BASE_URL}/lost-items`;
 
 // Lost item status & approval status
 export type LostItemStatus = "lost" | "match_found" | "returned";

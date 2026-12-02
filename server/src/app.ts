@@ -17,11 +17,20 @@ import contactRoutes from "./routes/contactRoutes";
 const app = express();
 
 // CORS configuration
-const allowedOrigins = [
-    "http://localhost:3000",
-    "http://localhost:5173",
-    ...(process.env.CLIENT_URL ? [process.env.CLIENT_URL] : []),
-];
+const normalizeOrigin = (url: string) => url.trim().replace(/\/+$/, "");
+
+const envOrigins = (process.env.CLIENT_URL || "")
+    .split(",")
+    .map(normalizeOrigin)
+    .filter(Boolean);
+
+const allowedOrigins = Array.from(
+    new Set([
+        "http://localhost:3000",
+        "http://localhost:5173",
+        ...envOrigins,
+    ])
+);
 
 app.use(
     cors({

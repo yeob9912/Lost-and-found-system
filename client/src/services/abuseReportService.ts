@@ -1,8 +1,7 @@
 import { getToken } from "./authService";
+import { API_BASE_URL } from "../config/api";
 
-const API_URL =
-    (import.meta as unknown as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
-    "http://localhost:5000";
+const ABUSE_REPORTS_URL = `${API_BASE_URL}/abuse-reports`;
 
 export interface CreateAbuseReportPayload {
     targetType: "LostItem" | "FoundItem" | "Claim" | "User" | "Other";
@@ -15,7 +14,7 @@ export interface CreateAbuseReportPayload {
 
 export const submitAbuseReport = async (payload: CreateAbuseReportPayload) => {
     const token = getToken();
-    const res = await fetch(`${API_URL}/api/abuse-reports`, {
+    const res = await fetch(ABUSE_REPORTS_URL, {
         method: "POST",
         headers: {
             "Content-Type": "application/json",

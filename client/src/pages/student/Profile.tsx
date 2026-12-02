@@ -43,6 +43,7 @@ import {
 import Navbar from "../../components/common/Navbar";
 import Footer from "../../components/common/Footer";
 import LogoutConfirmModal from "../../components/common/LogoutConfirmModal";
+import { API_BASE_URL } from "../../config/api";
 
 type Student = {
     id?: string;
@@ -147,7 +148,7 @@ export default function Profile() {
         const token = getToken();
         if (!token) return;
 
-        fetch("http://localhost:5000/api/users/profile", {
+        fetch(`${API_BASE_URL}/users/profile`, {
             headers: {
                 Authorization: `Bearer ${token}`,
             },
@@ -259,7 +260,7 @@ export default function Profile() {
                 // Persist image to backend database specifically for this authenticated user account
                 const token = getToken();
                 if (token) {
-                    fetch("http://localhost:5000/api/users/profile", {
+                    fetch(`${API_BASE_URL}/users/profile`, {
                         method: "PATCH",
                         headers: {
                             "Content-Type": "application/json",
@@ -304,7 +305,7 @@ export default function Profile() {
         // Remove image from backend database specifically for this user
         const token = getToken();
         if (token) {
-            fetch("http://localhost:5000/api/users/profile", {
+            fetch(`${API_BASE_URL}/users/profile`, {
                 method: "PATCH",
                 headers: {
                     "Content-Type": "application/json",
@@ -330,7 +331,7 @@ export default function Profile() {
 
             const token = getToken();
             if (token) {
-                await fetch("http://localhost:5000/api/users/profile", {
+                await fetch(`${API_BASE_URL}/users/profile`, {
                     method: "PATCH",
                     headers: {
                         "Content-Type": "application/json",

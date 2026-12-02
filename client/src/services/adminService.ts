@@ -1,6 +1,7 @@
 import { logoutUser } from "./authService";
+import { API_BASE_URL } from "../config/api";
 
-const BASE = (import.meta as unknown as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL || "http://localhost:5000/api";
+const BASE = API_BASE_URL;
 
 function getToken(): string {
     return (

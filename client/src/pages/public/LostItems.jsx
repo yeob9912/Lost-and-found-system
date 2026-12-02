@@ -5,6 +5,7 @@ import ItemDetailsModal from '../../components/common/ItemDetailsModal';
 import AnimatedModal from '../../components/common/AnimatedModal';
 import AuthRequiredModal from '../../components/common/AuthRequiredModal';
 import { getCurrentUser, getToken, verifySession } from '../../services/authService';
+import { API_BASE_URL } from '../../config/api';
 
 import React, { useMemo, useState, useEffect } from "react";
 import LostItemForm from '../../components/lost-items/LostItemForm';
@@ -66,7 +67,7 @@ const LostItems = () => {
         const fetchItems = async () => {
             setLoading(true);
             try {
-                const res = await fetch("http://localhost:5000/api/lost-items?limit=50");
+                const res = await fetch(`${API_BASE_URL}/lost-items?limit=50`);
                 if (res.ok) {
                     const data = await res.json();
                     const apiItems = Array.isArray(data.data) ? data.data : (Array.isArray(data) ? data : []);

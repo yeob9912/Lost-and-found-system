@@ -1,9 +1,7 @@
 import { getToken } from "./authService";
+import { API_BASE_URL } from "../config/api";
 
-const API_URL =
-    (import.meta as unknown as { env?: { VITE_API_URL?: string } }).env?.VITE_API_URL ||
-    "http://localhost:5000/api";
-const BASE_URL = `${API_URL}/found-items`;
+const BASE_URL = `${API_BASE_URL}/found-items`;
 
 export type FoundItemStatus = "available" | "claimed" | "returned";
 export type FoundApprovalStatus = "pending" | "approved" | "rejected";

@@ -22,6 +22,7 @@ import ItemDetailsModal from "../../components/common/ItemDetailsModal";
 import AnimatedModal from "../../components/common/AnimatedModal";
 import AuthRequiredModal from "../../components/common/AuthRequiredModal";
 import { getCurrentUser, getToken, verifySession } from "../../services/authService";
+import { API_BASE_URL } from "../../config/api";
 
 const categories = [
     "All Categories",
@@ -52,7 +53,7 @@ export default function FoundItems() {
         const fetchFoundItems = async () => {
             setLoading(true);
             try {
-                const res = await fetch("http://localhost:5000/api/found-items?limit=50");
+                const res = await fetch(`${API_BASE_URL}/found-items?limit=50`);
                 if (res.ok) {
                     const data = await res.json();
                     const apiItems = Array.isArray(data.items)
